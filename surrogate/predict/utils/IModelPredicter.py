@@ -48,7 +48,7 @@ class IModelPredicter(abc.ABC):
         self,
         loader_kwargs: dict[str, torch.Tensor] = {},
         verbose: int = 0,
-        **kwargs,
+        **kwargs: torch.Tensor | Iterable[torch.Tensor],
     ) -> None:
 
         self.initialize()

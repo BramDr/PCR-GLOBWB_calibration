@@ -1,3 +1,7 @@
+from typing import Iterable
+
+import torch
+
 from nn.IModel import IModel
 
 from utils.sample.SequenceSampler import SequenceSampler
@@ -203,9 +207,9 @@ class CombinedModelPredicter(IModelPredicter):
 
     def run(
         self,
-        transfer_x,
-        landsurface_x,
-        routing_x,
+        transfer_x: torch.Tensor | Iterable[torch.Tensor],
+        landsurface_x: torch.Tensor | Iterable[torch.Tensor],
+        routing_x: torch.Tensor | Iterable[torch.Tensor],
         verbose: int = 0,
     ) -> None:
         ys = super().run(

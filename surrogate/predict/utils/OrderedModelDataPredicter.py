@@ -23,6 +23,8 @@ class OrderedModelDataPredicter(OrderedModelPredicter):
         routing_x_features: list[str],
         routing_x_transformers: list[Transformer],
         routing_x_directory: pl.Path,
+        samples: torch.Tensor,
+        downstream: torch.Tensor,
         orders: torch.Tensor,
         stations: list[str] | None = None,
         verbose: int = 0,
@@ -68,6 +70,8 @@ class OrderedModelDataPredicter(OrderedModelPredicter):
             transfer_x=transfer_x,
             landsurface_x=landsurface_x,
             routing_x=routing_x,
+            samples=samples,
+            downstream=downstream,
             orders=orders,
             verbose=verbose,
         )

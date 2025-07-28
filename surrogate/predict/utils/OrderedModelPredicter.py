@@ -1,3 +1,5 @@
+from typing import Iterable
+
 import torch
 
 from nn.IModel import IModel
@@ -31,7 +33,10 @@ from utils.predict.SurrogatePredicter import SurrogatePredicter
 
 from predict.utils.IModelPredicter import IModelPredicter
 
-transfer_order_feature = "transfee_routing_discharge_flux"
+transfer_order_features = (
+    "transfee_routing_discharge_flux",
+    ("transfee_routing_x", "transfee_routing_upstream_discharge_flux"),
+)
 transfer_integrate_features = {
     "landsurface_x": {
         "arnoBeta": "landsurface_forest_arno_beta",
@@ -192,19 +197,17 @@ class OrderedModelPredicter(IModelPredicter):
         )
 
         # Order
-        order_runner = batch_runner
-        order_predicter = batch_predicter
-        if transfer_order:
-            order_sampler = OrderSampler()
-            order_loader = OrderLoader(sampler=order_sampler)
-            order_runner = OrderRunner(
-                loader=order_loader,
-                runner=batch_runner,
-                transfer_feature=transfer_order_feature,
-            )
-            order_predicter = OrderPredicter(
-                predicter=batch_predicter, runner=order_runner
-            )
+        order_sampler = OrderSampler()
+        order_loader = OrderLoader(sampler=order_sampler)
+        order_runner = OrderRunner(
+            loader=order_loader,
+            runner=batch_runner,
+            transfer=transfer_order,
+            transfer_features=transfer_order_features,
+        )
+        order_predicter = OrderPredicter(
+            predicter=batch_predicter, runner=order_runner
+        )
 
         # Sequence
         sequence_sampler = SequenceSampler(sequence_size=sequence_size)
@@ -228,10 +231,12 @@ class OrderedModelPredicter(IModelPredicter):
 
     def run(
         self,
-        transfer_x,
-        landsurface_x,
-        routing_x,
-        orders,
+        transfer_x: torch.Tensor | Iterable[torch.Tensor],
+        landsurface_x: torch.Tensor | Iterable[torch.Tensor],
+        routing_x: torch.Tensor | Iterable[torch.Tensor],
+        samples: torch.Tensor,
+        downstream: torch.Tensor,
+        orders: torch.Tensor,
         verbose: int = 0,
     ) -> None:
         ys = super().run(
@@ -239,7 +244,11 @@ class OrderedModelPredicter(IModelPredicter):
             transfer_x=transfer_x,
             transfee_landsurface_x=landsurface_x,
             transfee_routing_x=routing_x,
-            loader_kwargs={"orders": orders},
+            loader_kwargs={
+                "orders": orders,
+                "samples": samples,
+                "downstream": downstream,
+            },
         )
         ys["landsurface_y"] = ys.pop("transfee_landsurface_y")
         ys["landsurface_hidden"] = ys.pop("transfee_landsurface_hidden")

@@ -1,3 +1,7 @@
+from typing import Iterable
+
+import torch
+
 from nn.IModel import IModel
 
 from utils.sample.SequenceSampler import SequenceSampler
@@ -174,8 +178,8 @@ class WaterbodyModelPredicter(IModelPredicter):
 
     def run(
         self,
-        x,
-        waterbody_types,
+        x: torch.Tensor | Iterable[torch.Tensor],
+        waterbody_types: torch.Tensor,
         verbose: int = 0,
     ) -> None:
         ys = super().run(

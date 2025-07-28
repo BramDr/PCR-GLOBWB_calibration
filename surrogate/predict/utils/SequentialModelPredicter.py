@@ -1,3 +1,5 @@
+from typing import Iterable
+
 import torch
 
 from nn.IModel import IModel
@@ -68,9 +70,9 @@ class SequentialModelPredicter(IModelPredicter):
 
     def run(
         self,
-        x: torch.Tensor,
-        hidden: torch.Tensor | None = None,
-        cell: torch.Tensor | None = None,
+        x: torch.Tensor | Iterable[torch.Tensor],
+        hidden: torch.Tensor | Iterable[torch.Tensor] | None = None,
+        cell: torch.Tensor | Iterable[torch.Tensor] | None = None,
         verbose: int = 1,
     ) -> None:
         kwargs = {"x": x}
