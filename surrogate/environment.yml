@@ -1,0 +1,23 @@
+name: pcrglobwb_surrogate
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python>=3.9
+  - pip
+  - numpy
+  - numba
+  - pyarrow
+  - pandas
+  - plotnine
+  - netCDF4
+  - pcraster
+  - dask
+  - xarray
+  - rioxarray
+  - optuna
+  - scikit-learn
+  - openpyxl
+  # USE: conda install pytorch pytorch-cuda=11.7 -c pytorch -c nvidia
+  # USE: pip install torch --index-url https://download.pytorch.org/whl/cu117

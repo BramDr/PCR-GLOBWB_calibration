@@ -1,9 +1,7 @@
 import abc
-import copy
 from typing import Protocol
 
 import torch
-import numpy as np
 
 from utils.run.IRunner import IRunner
 from utils.load.ILoader import ILoader
@@ -81,7 +79,7 @@ class ISuperRunner(IRunner, abc.ABC):
         super().register_run_features(features=features)
         self.runner.register_run_features(features=features)
 
-    def on_runner_run(self, **kwargs: torch.Tensor | None) -> None:
+    def on_runner_run(self, **kwargs: torch.Tensor) -> None:
         if len(self.run_features) == 0:
             return
 
@@ -96,7 +94,6 @@ class ISuperRunner(IRunner, abc.ABC):
             self.on_run()
 
     def on_run(self) -> None:
-        # print(self.__class__.__name__, "on_run", self.run_samples.keys())
         runs = self.reconstruct(**self.run_samples)
         super().on_run(**runs)
 

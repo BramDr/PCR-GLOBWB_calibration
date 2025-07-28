@@ -611,7 +611,13 @@ class AMData:
                     raise ValueError(
                         f"File type {meta_out.suffix} not supported"
                     )
-                existing[name] = meta[name]
+                if name not in existing.keys():
+                    existing[name] = meta[name]
+                else:
+                    warnings.warn(
+                        f"key {name} already exists in {meta_out}, skipping",
+                        category=UserWarning,
+                    )
                 meta = existing
                 meta_out.unlink()
 
@@ -680,13 +686,21 @@ class AMData:
             meta_out = directory / f"{feature}_meta.json"
         else:
             meta_out = directory / f"{feature}_meta.pkl"
-        self._save_meta(meta_out=meta_out, meta=feature_meta, name=name)
+        self._save_meta(
+            meta_out=meta_out,
+            meta=feature_meta,
+            name=name,
+        )
 
         if name is None:
             array_out = directory / f"{feature}.npy"
         else:
             array_out = directory / f"{feature}.npz"
-        self._save_array(array_out=array_out, array=feature_array, name=name)
+        self._save_array(
+            array_out=array_out,
+            array=feature_array,
+            name=name,
+        )
 
         if verbose > 0:
             print(f"saved feature: {feature_array.shape}")

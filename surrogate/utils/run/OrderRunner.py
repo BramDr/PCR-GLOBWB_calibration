@@ -1,10 +1,21 @@
 import torch
-import numpy as np
-import pandas as pd
 
 from utils.run.ISuperRunner import ISuperRunner
 from utils.run.IRunner import IRunner
 from utils.load.OrderLoader import OrderLoader
+
+
+tensor = torch.zeros((3, 2, 1), dtype=torch.float32)
+indices = torch.Tensor([0, 1, 1, 1]).to(dtype=torch.int64)
+transfers = torch.arange(4, dtype=torch.float32)
+transfers = transfers[None, :, None]
+transfers = transfers.expand((tensor.shape[0], -1, -1))
+
+indices_expanded = indices[None, ..., None]
+indices_expanded = indices_expanded.expand(
+    (tensor.shape[0], -1, tensor.shape[-1])
+)
+torch.scatter_add(tensor, -2, indices_expanded, transfers)
 
 
 class OrderRunner(ISuperRunner):
@@ -14,27 +25,31 @@ class OrderRunner(ISuperRunner):
         runner: IRunner,
         loader: OrderLoader,
         transfer: bool,
-        transfer_features: tuple[str, str],
-        ldd: pd.DataFrame,
+        transfer_features: tuple[str, tuple[str, str]],
     ) -> None:
         super().__init__(runner=runner, loader=loader)
 
+        # print(self.__class__.__name__, "__init__", transfer, transfer_features)
+
         self.transfer = transfer
         self.transfer_features = transfer_features
-        self.ldd = ldd
 
-        self.runner.register_run_hook(self.on_runner_run)
-        self.runner.register_run_features(features=[self.transfer_feature])
+        ffeature = self.transfer_features[0]
+        self.runner.register_run_features(features=[ffeature])
 
-        self.transfer_from = None
-        self.samples_from = None
+        key = self.transfer_features[1][0]
+        tfeature = self.transfer_features[1][1]
+        tindex = self.x_index(tfeature)
+        self.transfer_indices = (ffeature, (key, tindex))
+
+        self.transfers = None
 
     def initialize(self) -> None:
         super().initialize()
 
         self.reg_indices = None
         self.reg_downstream = None
-        self.transfer = None
+        self.transfers = None
 
     def register_transfer(
         self,
@@ -42,7 +57,9 @@ class OrderRunner(ISuperRunner):
     ) -> None:
         assert self.reg_indices is None
         assert self.reg_downstream is None
-        assert self.transfer is None
+        assert self.transfers is None
+
+        # print(self.__class__.__name__, "register_transfer", current_downstream)
 
         self.reg_downstream, self.reg_indices = torch.unique(
             current_downstream,
@@ -53,9 +70,11 @@ class OrderRunner(ISuperRunner):
         self,
         **kwargs: torch.Tensor,
     ) -> None:
+        super().on_runner_run(**kwargs)
         if not self.transfer:
             return
-
+        if self.loader.current_order == self.loader_count - 1:
+            return
         self.store_transfer(**kwargs)
 
     def store_transfer(
@@ -64,59 +83,89 @@ class OrderRunner(ISuperRunner):
     ) -> None:
         assert self.reg_indices is not None
         assert self.reg_downstream is not None
-        assert self.transfer is None
+        assert self.transfers is None
+
+        # print(self.__class__.__name__, "store_transfer", kwargs.keys())
+
+        ffeature = self.transfer_features[0]
 
         # Detransform
-        tensor = kwargs[self.transfer_feature[0]]
-        tensor = self.detransform(
-            feature=self.transfer_feature[0],
+        ftensor = kwargs[ffeature]
+        ftensor = self.detransform(
+            feature=ffeature,
             dataset="output",
-            tensor=tensor,
+            tensor=ftensor,
         )
 
-        # Map to downstream
-        tshape = list(tensor.shape)
+        # Create
+        tshape = list(ftensor.shape)
         tshape[-2] = self.reg_indices.size(0)
-        ttensor = torch.empty(
+        ttensor = torch.zeros(
             tuple(tshape),
-            dtype=tensor.dtype,
-            device=tensor.device,
+            dtype=ftensor.dtype,
+            device=ftensor.device,
         )
-        ttensor[..., self.reg_indices, :] = tensor
+
+        # Map
+        indices = self.reg_indices[None, ..., None]
+        indices = indices.expand(tshape)
+        indices = indices.to(device=ftensor.device)
+        ttensor = torch.scatter_add(
+            ttensor,
+            -2,
+            indices,
+            ftensor,
+        )
 
         # Store
-        self.transfer = ttensor
+        self.transfers = ttensor
 
     def execute_transfer(
         self, current_samples: torch.Tensor, **xs: torch.Tensor
     ) -> dict[str, torch.Tensor]:
         assert self.reg_indices is not None
         assert self.reg_downstream is not None
-        assert self.transfer is not None
+        assert self.transfers is not None
 
-        transfer_to = xs[self.transfer_feature[1]]
-        transfer_to = torch.zeros_like(
-            transfer_to,
-            dtype=transfer_to.dtype,
-            device=transfer_to.device,
+        # print(
+        #     self.__class__.__name__,
+        #     "execute_transfer",
+        #     current_samples,
+        #     xs.keys(),
+        # )
+
+        key = self.transfer_indices[1][0]
+        tfeature = self.transfer_features[1][1]
+        tindex = self.transfer_indices[1][1]
+
+        ttensor = xs[key][..., [tindex]]
+        ftensor = self.transfers.to(device=ttensor.device)
+
+        # Create
+        ttensor = torch.zeros_like(
+            ttensor,
+            dtype=ttensor.dtype,
+            device=ttensor.device,
         )
 
-        # Map to samples
+        # Map
         indices = torch.searchsorted(self.reg_downstream, current_samples)
-        tensor = self.transfer[..., indices, :]
+        selection = torch.isin(current_samples, self.reg_downstream)
+        ttensor[..., selection, :] = ftensor[..., indices[selection], :]
+        ttensor = ttensor.to(device=ttensor.device)
 
         # Transform
-        tensor = self.transform(
-            feature=self.transfer_feature[1],
+        ttensor = self.transform(
+            feature=tfeature,
             dataset="input",
-            tensor=tensor,
+            tensor=ttensor,
         )
-        xs[self.transfer_feature[1]] = tensor
+        xs[key][..., [tindex]] = ttensor
 
         # Cleanup
-        self.reg_downstream = None
         self.reg_indices = None
-        self.transfer = None
+        self.reg_downstream = None
+        self.transfers = None
 
         return xs
 

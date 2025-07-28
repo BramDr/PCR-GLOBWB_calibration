@@ -34,7 +34,8 @@ class OrderSampler(ISampler):
             )
 
         self.sampler = {}
-        for order in sorted(set(orders)):
+        for order in torch.unique(orders):
+            order = order.item()
             selection = orders == order
             if not selection.any():
                 continue

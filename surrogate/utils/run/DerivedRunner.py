@@ -181,6 +181,7 @@ class DerivedRunner(IRunner):
         self.initialize()
 
         kwargs = self.prepare_derive(x=x, **kwargs)
+
         self.runner.run(
             x=x,
             verbose=verbose - 1,
