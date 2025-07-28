@@ -91,4 +91,7 @@ def generate_data(
                 meta["features"] = [feature]
 
                 data = AMData(meta=meta, array=array)
-                data.save(directory=out_dataset_dir, verbose=verbose - 1)
+                data.save(
+                    directory=out_dataset_dir,
+                    verbose=verbose - 1,
+                )

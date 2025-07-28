@@ -4,9 +4,9 @@ import pandas as pd
 
 from utils.data.AMData import AMData
 
-input_dir = pl.Path("../../input/transfer")
-prepare_dir = pl.Path("../../../prepare/transfer/saves")
-world_dir = pl.Path("../../world/saves/input")
+input_dir = pl.Path("../input/transfer")
+prepare_dir = pl.Path("../../prepare/transfer/saves")
+world_dir = pl.Path("../world/saves/input")
 out_dir = pl.Path("saves")
 dataset = "input"
 

@@ -74,8 +74,8 @@ for dataset in ["input", "output"]:
     subsets = sorted(subsets)
 
     subset_subsets = []
-    subset_cells = []
-    subset_dates = []
+    subset_cellss = []
+    subset_datess = []
     subset_names = []
 
     for subset in subsets:
@@ -94,8 +94,8 @@ for dataset in ["input", "output"]:
             station_cells = cells.loc[cells["station"] == station_id].copy()
 
             subset_subsets.append(subset)
-            subset_cells.append(station_cells)
-            subset_dates.append(station_dates)
+            subset_cellss.append(station_cells)
+            subset_datess.append(station_dates)
             subset_names.append(str(station_id))
 
     store_subset_data(
@@ -103,8 +103,8 @@ for dataset in ["input", "output"]:
         out_dir=out_dir,
         out_postfix=functions_subdir / function,
         subset_subsets=subset_subsets,
-        subset_cells=subset_cells,
-        subset_dates=subset_dates,
+        subset_cellss=subset_cellss,
+        subset_datess=subset_datess,
         subset_names=subset_names,
         features=features,
         configuration=configuration,

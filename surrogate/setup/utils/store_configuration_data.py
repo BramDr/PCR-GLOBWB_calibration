@@ -47,6 +47,7 @@ def store_configuration_data(
     input_prefix: pl.Path,
     subset_metas: Sequence[SubsetMetadata],
     waterbody_ids_file: Optional[pl.Path] = None,
+    area_file: Optional[pl.Path] = None,
     force_output: bool = False,
     verbose: int = 1,
 ) -> None:
@@ -67,6 +68,9 @@ def store_configuration_data(
     aggregations = ["" for _ in features]
     if "aggregation" in features_df.columns:
         aggregations = features_df["aggregation"].to_list()
+    conversions = ["" for _ in features]
+    if "conversion" in features_df.columns:
+        conversions = features_df["conversion"].to_list()
 
     for (
         feature,
@@ -76,6 +80,7 @@ def store_configuration_data(
         level,
         variable,
         aggregation,
+        conversion,
     ) in zip(
         features,
         sections,
@@ -84,6 +89,7 @@ def store_configuration_data(
         levels,
         variables,
         aggregations,
+        conversions,
     ):
         if verbose > 0:
             print(f"working on {feature} ({section} {option})")
@@ -93,6 +99,10 @@ def store_configuration_data(
         ) and waterbody_ids_file is None:
             raise ValueError(
                 f"> aggregation is {aggregation} but waterbody_ids_file is None"
+            )
+        if (conversion != "" and conversion != "none") and area_file is None:
+            raise ValueError(
+                f"> conversion is {conversion} but area_file is None"
             )
 
         # Reset subsets
@@ -160,11 +170,11 @@ def store_configuration_data(
                 print(f"processing subset {subset_index}")
             if subset_meta.exists:
                 continue
-            subset_meta.calculate_indices(
+            subset_meta.calculate_spatial_indices(
                 value_lons=value_lons,
                 value_lats=value_lats,
-                value_dates=value_dates,
             )
+            subset_meta.calculate_temporal_indices(value_dates=value_dates)
 
         # Setup subset arrays
         d_indices = []
@@ -205,11 +215,21 @@ def store_configuration_data(
                     raise ValueError(f"unknown file type {value.suffix}")
 
                 # Handle conversion and aggregtation
-                value_array = handle_conversion_aggregation(
+                value_array, expanded = handle_conversion_aggregation(
                     values=value_array,
+                    conversion=conversion,
+                    area_file=area_file,
                     aggregate=aggregation,
                     aggregate_ids_file=waterbody_ids_file,
                 )
+                if expanded:
+                    for subset_meta in subset_metas:
+                        if subset_meta.exists:
+                            continue
+                        subset_meta.expand_spatial_indices(
+                            nrows=value_array.shape[0],
+                            ncols=value_array.shape[1],
+                        )
 
             # Store subset data (only if date is needed)
             for subset_index, subset_meta in enumerate(subset_metas):

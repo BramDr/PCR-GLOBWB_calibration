@@ -1,8 +1,6 @@
-from typing import Union
 import pathlib as pl
 import json
 import pickle
-import shutil
 
 import numpy as np
 
@@ -37,10 +35,13 @@ class SubsetMetadata:
         self.array_out = None
         self.meta_out = None
         self.exists = False
+        self.value_lons = None
+        self.value_lats = None
         self.s_indices = None
         self.s_mapping = None
         self.original_lons = None
         self.original_lats = None
+        self.value_dates = None
         self.d_indices = None
         self.d_mapping = None
         self.original_dates = None
@@ -75,12 +76,14 @@ class SubsetMetadata:
                 if self.name not in data:
                     self.exists = False
 
-    def calculate_indices(
+    def calculate_spatial_indices(
         self,
         value_lons: np.ndarray | None = None,
         value_lats: np.ndarray | None = None,
-        value_dates: np.ndarray | None = None,
     ) -> None:
+
+        self.value_lons = value_lons
+        self.value_lats = value_lats
 
         # Get coordinate indices and mapping
         (
@@ -92,13 +95,20 @@ class SubsetMetadata:
         ) = process_spatial(
             lons=self.lons,
             lats=self.lats,
-            array_lons=value_lons,
-            array_lats=value_lats,
+            array_lons=self.value_lons,
+            array_lats=self.value_lats,
         )
+
+    def calculate_temporal_indices(
+        self,
+        value_dates: np.ndarray | None = None,
+    ) -> None:
+
+        self.value_dates = value_dates
 
         # Get dates indices and mapping
         _, self.d_indices, self.d_mapping, _, self.original_dates = (
-            process_dates(dates=self.dates, array_dates=value_dates)
+            process_dates(dates=self.dates, array_dates=self.value_dates)
         )
 
     def setup_arrays(self, d_len: int) -> None:
@@ -106,6 +116,44 @@ class SubsetMetadata:
         self.arrays = []
         for _ in range(d_len):
             self.arrays.append(None)
+
+    def expand_spatial_indices(
+        self,
+        nrows: int,
+        ncols: int,
+    ) -> None:
+        if np.equal(self.s_mapping, np.arange(self.samples.size)).all():
+            return
+
+        lon_resolution = self.value_lons[1] - self.value_lons[0]
+        lat_resolution = self.value_lats[1] - self.value_lats[0]
+        lon_min_bound = self.value_lons[0] - lon_resolution / 2
+        lon_max_bound = self.value_lons[-1] + lon_resolution / 2
+        lat_min_bound = self.value_lats[0] - lat_resolution / 2
+        lat_max_bound = self.value_lats[-1] + lat_resolution / 2
+        lon_min_bound = round(lon_min_bound, 0)
+        lon_max_bound = round(lon_max_bound, 0)
+        lat_min_bound = round(lat_min_bound, 0)
+        lat_max_bound = round(lat_max_bound, 0)
+
+        new_lon_resolution = (lon_max_bound - lon_min_bound) / ncols
+        new_lat_resolution = (lat_max_bound - lat_min_bound) / nrows
+        new_value_lons = np.linspace(
+            lon_min_bound + new_lon_resolution / 2,
+            lon_max_bound - new_lon_resolution / 2,
+            ncols,
+        )
+        new_value_lats = np.linspace(
+            lat_min_bound + new_lat_resolution / 2,
+            lat_max_bound - new_lat_resolution / 2,
+            nrows,
+        )
+
+        self.calculate_spatial_indices(
+            value_lons=new_value_lons, value_lats=new_value_lats
+        )
+
+        assert np.equal(self.s_mapping, np.arange(self.samples.size)).all()
 
     def _fill_array(
         self,

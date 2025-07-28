@@ -6,7 +6,7 @@ from utils.data.AMData import AMData
 
 input_dir = pl.Path("../../input/transfer")
 prepare_dir = pl.Path("../../../prepare/subbasins/saves")
-world_dir = pl.Path("../../transfer/transfer/saves_world")
+world_dir = pl.Path("../../transfer/saves_world")
 out_dir = pl.Path("saves")
 functions_subdir = pl.Path("functions")
 dataset = "output"

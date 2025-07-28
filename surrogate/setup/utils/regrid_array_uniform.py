@@ -17,11 +17,17 @@ def regrid_array_uniform(
         disaggregated_array = np.empty(
             (int(nrows * factor), int(ncols * factor)), dtype=array.dtype
         )
-        for i in range(int(nrows * factor)):
-            for j in range(int(ncols * factor)):
-                disaggregated_array[i, j] = array[
-                    int(i / factor), int(j / factor)
-                ]
+        # for i in range(int(nrows * factor)):
+        #     for j in range(int(ncols * factor)):
+        #         disaggregated_array[i, j] = array[
+        #             int(i / factor), int(j / factor)
+        #         ]
+        for i in range(int(nrows)):
+            for j in range(int(ncols)):
+                disaggregated_array[
+                    i * factor : (i + 1) * factor,
+                    j * factor : (j + 1) * factor,
+                ] = array[i, j]
         array = disaggregated_array
 
     elif aggregation_type == "aggregate":

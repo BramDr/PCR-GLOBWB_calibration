@@ -6,8 +6,8 @@ import matplotlib.pyplot as plt
 
 from utils.data.AMData import AMData
 
-input_dir = pl.Path("../../input/transfer")
-save_dir = pl.Path("../../world/saves")
+input_dir = pl.Path("../input/transfer")
+save_dir = pl.Path("../world/saves")
 function_dir = pl.Path("functions")
 out_dir = pl.Path("saves_world")
 

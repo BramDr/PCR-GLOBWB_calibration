@@ -71,22 +71,26 @@ for dataset in ["input", "output"]:
     subsets = cells["subset"].unique()
     subsets = sorted(subsets)
 
-    subset_cells_dict = {}
-    subset_dates_dict = {}
+    subset_subsets = []
+    subset_cellss = []
+    subset_datess = []
 
     for subset in subsets:
         subset_cells = cells.loc[cells["subset"] == subset]
-        subset_cells_dict[subset] = subset_cells
 
         temporal_fraction = temporal_fractions[subset]
         subset_dates = dates[: int(len(dates) * temporal_fraction)]
-        subset_dates_dict[subset] = subset_dates
+
+        subset_subsets.append(subset)
+        subset_cellss.append(subset_cells)
+        subset_datess.append(subset_dates)
 
     store_subset_data(
         prepare_base_dir=prepare_base_dir,
         out_dir=out_dir,
-        subset_cells_dict=subset_cells_dict,
-        subset_dates_dict=subset_dates_dict,
+        subset_subsets=subset_subsets,
+        subset_cellss=subset_cellss,
+        subset_datess=subset_datess,
         features=features,
         configuration=configuration,
         dataset=dataset,

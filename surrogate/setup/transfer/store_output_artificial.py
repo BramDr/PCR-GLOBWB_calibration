@@ -7,9 +7,9 @@ import numpy as np
 
 from setup.utils.store_subset_data import store_subset_data
 
-prepare_dir = pl.Path("../../../prepare")
-base_dir = pl.Path("../../input")
-input_dir = pl.Path("../../input/transfer")
+prepare_dir = pl.Path("../../prepare")
+base_dir = pl.Path("../input")
+input_dir = pl.Path("../input/transfer")
 out_dir = pl.Path("saves_artificial")
 start = dt.date(2000, 1, 1)
 end = dt.date(2000, 1, 1)
@@ -35,19 +35,23 @@ for dataset in ["output"]:
     subsets = cells["subset"].unique()
     subsets = sorted(subsets)
 
-    subset_cells_dict = {}
-    subset_dates_dict = {}
+    subset_subsets = []
+    subset_cellss = []
+    subset_datess = []
 
     for subset in subsets:
         subset_cells = cells.loc[cells["subset"] == subset]
-        subset_cells_dict[subset] = subset_cells
-        subset_dates_dict[subset] = dates
+
+        subset_subsets.append(subset)
+        subset_cellss.append(subset_cells)
+        subset_datess.append(dates)
 
     store_subset_data(
         prepare_base_dir=prepare_base_dir,
         out_dir=out_dir,
-        subset_cells_dict=subset_cells_dict,
-        subset_dates_dict=subset_dates_dict,
+        subset_subsets=subset_subsets,
+        subset_cellss=subset_cellss,
+        subset_datess=subset_datess,
         features=features,
         configuration=configuration,
         dataset=dataset,

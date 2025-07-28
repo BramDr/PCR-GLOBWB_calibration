@@ -87,11 +87,11 @@ def store_pcrglobwb_data(
                 print(f"processing subset {subset_index}")
             if subset_meta.exists:
                 continue
-            subset_meta.calculate_indices(
+            subset_meta.calculate_spatial_indices(
                 value_lons=value_lons,
                 value_lats=value_lats,
-                value_dates=value_dates,
             )
+            subset_meta.calculate_temporal_indices(value_dates=value_dates)
 
         # Setup subset arrays
         d_indices = []
@@ -122,13 +122,21 @@ def store_pcrglobwb_data(
             )
 
             # Handle conversion and aggregtation
-            value_array = handle_conversion_aggregation(
+            value_array, expanded = handle_conversion_aggregation(
                 values=value_array,
                 conversion=conversion,
                 area_file=area_file,
                 aggregate=aggregation,
                 aggregate_ids_file=waterbody_ids_file,
             )
+            if expanded:
+                for subset_meta in subset_metas:
+                    if subset_meta.exists:
+                        continue
+                    subset_meta.expand_spatial_indices(
+                        nrows=value_array.shape[0],
+                        ncols=value_array.shape[1],
+                    )
 
             # Store subset data (only if date is needed)
             for subset_index, subset_meta in enumerate(subset_metas):

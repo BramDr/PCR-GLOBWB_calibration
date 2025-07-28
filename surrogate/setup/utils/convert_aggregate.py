@@ -13,10 +13,10 @@ def handle_conversion_aggregation(
     area_file: Optional[pl.Path] = None,
     aggregate: str = "",
     aggregate_ids_file: Optional[pl.Path] = None,
-) -> None:
+) -> tuple[np.ndarray, bool]:
 
     if conversion == "" and aggregate == "":
-        return values
+        return values, False
     if conversion != "" and area_file is None:
         raise ValueError(f"conversion {conversion} requires area")
     if aggregate != "" and aggregate_ids_file is None:
@@ -40,14 +40,6 @@ def handle_conversion_aggregation(
     if values.shape != (nrows, ncols):
         factor = int(nrows / values.shape[0])
 
-    if factor != 1 and conversion != "":
-        print(
-            "Clone shape is {},{} while values shape is {}".format(
-                nrows, ncols, values.shape
-            )
-        )
-        raise ValueError("Cannot disaggregate and convert at the same time")
-
     values = regrid_array_uniform(
         array=values, factor=factor, aggregation_type="disaggregate"
     )
@@ -66,11 +58,7 @@ def handle_conversion_aggregation(
 
     values = pcr.pcr2numpy(values_map, np.nan)
 
-    values = regrid_array_uniform(
-        array=values, factor=factor, aggregation_type="aggregate"
-    )
-
-    return values
+    return values, factor != 1
 
 
 def aggregate_array(
@@ -97,9 +85,11 @@ def aggregate_array(
             ids != 0, pcr.areamaximum(array_map, ids), array_map
         )
     elif aggregate == "count":
+        print("convert_aggregate: count")
         array_map = pcr.ifthenelse(
             ids != 0, pcr.areatotal(pcr.scalar(pcr.defined(array_map)), ids), 0
         )
+        array = pcr.pcr2numpy(array_map, np.nan)
     else:
         raise ValueError("Aggregation {} unknown".format(aggregate))
 

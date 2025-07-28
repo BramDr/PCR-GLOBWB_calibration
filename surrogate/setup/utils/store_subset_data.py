@@ -13,12 +13,12 @@ def store_subset_data(
     prepare_base_dir: pl.Path,
     out_dir: pl.Path,
     subset_subsets: list[str],
-    subset_cells: list[pd.DataFrame],
-    subset_dates: list[np.ndarray],
-    subset_names: list[str],
+    subset_cellss: list[pd.DataFrame],
+    subset_datess: list[np.ndarray],
     features: pd.DataFrame,
     configuration: cp.RawConfigParser,
     dataset: str,
+    subset_names: list[str] | None = None,
     out_postfix: pl.Path = pl.Path("."),
     store_input: bool = True,
     store_output: bool = True,
@@ -31,13 +31,17 @@ def store_subset_data(
     output_prefix = pl.Path(output_prefix) / "netcdf"
 
     waterbody_ids_file = prepare_base_dir / "waterbody_ids.map"
+    area_file = prepare_base_dir / "area.map"
+
+    if subset_names is None:
+        subset_names = [None for _ in subset_subsets]
 
     subset_metas = []
 
     for subset, cells, dates, name in zip(
         subset_subsets,
-        subset_cells,
-        subset_dates,
+        subset_cellss,
+        subset_datess,
         subset_names,
     ):
         out_subset_dir = out_dir / subset / out_postfix
@@ -63,11 +67,12 @@ def store_subset_data(
             input_prefix=input_prefix,
             subset_metas=subset_metas,
             waterbody_ids_file=waterbody_ids_file,
+            area_file=area_file,
             verbose=verbose - 1,
         )
 
     total_cells = []
-    for cells in subset_cells:
+    for cells in subset_cellss:
         total_cells.append(cells)
     total_cells = pd.concat(total_cells)
 
@@ -93,8 +98,8 @@ def store_subset_data(
 
         for subset, cells, dates, name in zip(
             subset_subsets,
-            subset_cells,
-            subset_dates,
+            subset_cellss,
+            subset_datess,
             subset_names,
         ):
             out_subset_dir = out_dir / subset / out_postfix

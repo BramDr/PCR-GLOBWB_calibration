@@ -4,8 +4,8 @@ import numpy as np
 
 from utils.data.AMData import AMData
 
-input_dir = pl.Path("../../input/transfer")
-prepare_dir = pl.Path("../../../prepare/transfer/saves")
+input_dir = pl.Path("../input/transfer")
+prepare_dir = pl.Path("../../prepare/transfer/saves")
 world_dir = pl.Path("saves_world")
 out_dir = pl.Path("saves")
 functions_subdir = pl.Path("functions")

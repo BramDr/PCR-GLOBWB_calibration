@@ -1,5 +1,4 @@
 import pathlib as pl
-import os
 
 save_dir = pl.Path("saves")
 

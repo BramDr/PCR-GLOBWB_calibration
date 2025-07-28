@@ -3,19 +3,19 @@ import numpy as np
 import pandas as pd
 import pickle as pkl
 
-from setup.transfer.transfer.utils.lin_fn import lin_fn
-from setup.transfer.transfer.utils.ilin_fn import ilin_fn
-from setup.transfer.transfer.utils.pow_fn import pow_fn
-from setup.transfer.transfer.utils.ipow_fn import ipow_fn
-from setup.transfer.transfer.utils.root_fn import root_fn
-from setup.transfer.transfer.utils.iroot_fn import iroot_fn
-from setup.transfer.transfer.utils.combined_fn import combined_fn
+from setup.transfer.utils.lin_fn import lin_fn
+from setup.transfer.utils.ilin_fn import ilin_fn
+from setup.transfer.utils.pow_fn import pow_fn
+from setup.transfer.utils.ipow_fn import ipow_fn
+from setup.transfer.utils.root_fn import root_fn
+from setup.transfer.utils.iroot_fn import iroot_fn
+from setup.transfer.utils.combined_fn import combined_fn
 from utils.data.AMData import AMData
 
 
-input_dir = pl.Path("../../input/transfer")
+input_dir = pl.Path("../input/transfer")
 save_dir = pl.Path("saves")
-world_dir = pl.Path("../../world/saves/input")
+world_dir = pl.Path("../world/saves/input")
 out_dir = pl.Path("functions")
 dataset = "output"
 seed = 19920223
