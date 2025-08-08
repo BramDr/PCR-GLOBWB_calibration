@@ -50,8 +50,8 @@ class TransferRunner(ICombinedRunner):
         self.integrations = None
 
     def initialize(self) -> None:
-        self.integrations = {}
         super().initialize()
+        self.integrations = {}
 
     def on_runner_run(
         self,
@@ -72,6 +72,8 @@ class TransferRunner(ICombinedRunner):
         self,
         **kwargs: torch.Tensor,
     ) -> None:
+        assert len(self.integrations) == 0
+
         runner = self.runners[TRANSFER_TYPES.TRANSFER.value]
         for feature in self.transfer_features:
             tensor = kwargs[feature]
@@ -100,15 +102,19 @@ class TransferRunner(ICombinedRunner):
         self,
         **kwargs: torch.Tensor | None,
     ) -> dict[str, torch.Tensor | None]:
+        assert len(self.integrations) > 0
 
         runner = self.runners[TRANSFER_TYPES.TRANSFEE.value]
         for key in self.integrate_indices.keys():
+            ttensor = kwargs[key]
+
             ffeatures = self.integrate_indices[key].keys()
             tfeatures = self.integrate_features[key].values()
             tindices = list(self.integrate_indices[key].values())
 
-            ftensors = []
-            for ffeature, tfeature in zip(ffeatures, tfeatures):
+            for ffeature, tfeature, tindex in zip(
+                ffeatures, tfeatures, tindices
+            ):
                 ftensor = self.integrations[ffeature]
                 ftensor = runner.transform(
                     tensor=ftensor,
@@ -116,11 +122,10 @@ class TransferRunner(ICombinedRunner):
                     dataset="input",
                     **self.loader_kwargs,
                 )
-                ftensors.append(ftensor)
-            ftensor = torch.concat(ftensors, dim=-1)
+                ttensor[..., tindex] = ftensor[None, ..., 0]
 
-            ttensor = kwargs[key]
-            ttensor[..., tindices] = ftensor[None, ...]
             kwargs[key] = ttensor
+
+        self.integrations = None
 
         return kwargs

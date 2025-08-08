@@ -5,20 +5,42 @@ from utils.run.IRunner import IRunner
 from utils.load.OrderLoader import OrderLoader
 
 
-tensor = torch.zeros((3, 2, 1), dtype=torch.float32)
-indices = torch.Tensor([0, 1, 1, 1]).to(dtype=torch.int64)
-transfers = torch.arange(4, dtype=torch.float32)
-transfers = transfers[None, :, None]
-transfers = transfers.expand((tensor.shape[0], -1, -1))
-
-indices_expanded = indices[None, ..., None]
-indices_expanded = indices_expanded.expand(
-    (tensor.shape[0], -1, tensor.shape[-1])
-)
-torch.scatter_add(tensor, -2, indices_expanded, transfers)
-
-
 class OrderRunner(ISuperRunner):
+
+    def _swap_flux_mean_features(
+        self, features: tuple[str, tuple[str, tuple[str, str]]]
+    ) -> tuple[str, tuple[str, tuple[str, str]]]:
+
+        ffeature, (key, (tfeature_flux, tfeature_mean)) = (
+            self.transfer_features
+        )
+
+        if tfeature_flux.endswith("_flux") and tfeature_mean.endswith("_mean"):
+            pass
+        elif tfeature_flux.endswith("_mean") and tfeature_mean.endswith(
+            "_flux"
+        ):
+            tfeature_flux, tfeature_mean = (
+                tfeature_mean,
+                tfeature_flux,
+            )
+        else:
+            raise ValueError(
+                f"Features {tfeature_flux} and {tfeature_mean} do not end with '_flux' and '_mean' respectively."
+            )
+
+        features = (
+            ffeature,
+            (
+                key,
+                (
+                    tfeature_flux,
+                    tfeature_mean,
+                ),
+            ),
+        )
+
+        return features
 
     def __init__(
         self,
@@ -29,31 +51,52 @@ class OrderRunner(ISuperRunner):
     ) -> None:
         super().__init__(runner=runner, loader=loader)
 
-        # print(self.__class__.__name__, "__init__", transfer, transfer_features)
-
         self.transfer = transfer
         self.transfer_features = transfer_features
 
-        ffeature = self.transfer_features[0]
-        self.runner.register_run_features(features=[ffeature])
+        self.transfer_indices = ()
 
-        key = self.transfer_features[1][0]
-        tfeature = self.transfer_features[1][1]
-        tindex = self.x_index(tfeature)
-        self.transfer_indices = (ffeature, (key, tindex))
+        if self.transfer:
+            # Swap to features so they order flux and then mean
+            self.transfer_features = self._swap_flux_mean_features(
+                features=self.transfer_features
+            )
 
-        self.transfers = None
+            # Register run
+            ffeature = self.transfer_features[0]
+            self.runner.register_run_features(features=[ffeature])
 
-    def initialize(self) -> None:
-        super().initialize()
+            # Store integrate indices
+            key = self.transfer_features[1][0]
+            tfeature_flux, tfeature_mean = self.transfer_features[1][1]
+            tindex_flux = self.x_index(tfeature_flux)
+            tindex_mean = self.x_index(tfeature_mean)
+            self.transfer_indices = (
+                ffeature,
+                (key, (tindex_flux, tindex_mean)),
+            )
+
+        self.area_key = "transfee_routing_x"
+        self.area_feature = "transfee_routing_routing_area_sum_agg"
+        index = runner.x_index(feature=self.area_feature)
+        self.area_index = index
 
         self.reg_indices = None
         self.reg_downstream = None
         self.transfers = None
+        self.loader_kwargs = None
+
+    def initialize(self) -> None:
+        super().initialize()
+        self.reg_indices = None
+        self.reg_downstream = None
+        self.transfers = None
+        self.loader_kwargs = {}
 
     def register_transfer(
         self,
         current_downstream: torch.Tensor,
+        loader_kwargs: dict[str, torch.Tensor],
     ) -> None:
         assert self.reg_indices is None
         assert self.reg_downstream is None
@@ -65,6 +108,7 @@ class OrderRunner(ISuperRunner):
             current_downstream,
             return_inverse=True,
         )
+        self.loader_kwargs = loader_kwargs
 
     def on_runner_run(
         self,
@@ -88,13 +132,19 @@ class OrderRunner(ISuperRunner):
         # print(self.__class__.__name__, "store_transfer", kwargs.keys())
 
         ffeature = self.transfer_features[0]
+        ftensor = kwargs[ffeature]
+
+        # Transfer indices
+        indices = self.reg_indices[None, ..., None]
+        if "cuda" in str(ftensor.device):
+            indices = indices.to(device=ftensor.device, non_blocking=True)
 
         # Detransform
-        ftensor = kwargs[ffeature]
         ftensor = self.detransform(
             feature=ffeature,
             dataset="output",
             tensor=ftensor,
+            **self.loader_kwargs,
         )
 
         # Create
@@ -107,9 +157,7 @@ class OrderRunner(ISuperRunner):
         )
 
         # Map
-        indices = self.reg_indices[None, ..., None]
         indices = indices.expand(tshape)
-        indices = indices.to(device=ftensor.device)
         ttensor = torch.scatter_add(
             ttensor,
             -2,
@@ -121,11 +169,17 @@ class OrderRunner(ISuperRunner):
         self.transfers = ttensor
 
     def execute_transfer(
-        self, current_samples: torch.Tensor, **xs: torch.Tensor
+        self,
+        loader_kwargs: dict[str, torch.Tensor],
+        **xs: torch.Tensor,
     ) -> dict[str, torch.Tensor]:
         assert self.reg_indices is not None
         assert self.reg_downstream is not None
         assert self.transfers is not None
+
+        x_area = xs[self.area_key]
+        area = x_area[..., [self.area_index]]
+        samples = loader_kwargs["samples"]
 
         # print(
         #     self.__class__.__name__,
@@ -135,13 +189,11 @@ class OrderRunner(ISuperRunner):
         # )
 
         key = self.transfer_indices[1][0]
-        tfeature = self.transfer_features[1][1]
-        tindex = self.transfer_indices[1][1]
-
-        ttensor = xs[key][..., [tindex]]
-        ftensor = self.transfers.to(device=ttensor.device)
+        tfeature_flux, tfeature_mean = self.transfer_features[1][1]
+        tindex_flux, tindex_mean = self.transfer_indices[1][1]
 
         # Create
+        ttensor = xs[key][..., [tindex_flux]]
         ttensor = torch.zeros_like(
             ttensor,
             dtype=ttensor.dtype,
@@ -149,18 +201,31 @@ class OrderRunner(ISuperRunner):
         )
 
         # Map
-        indices = torch.searchsorted(self.reg_downstream, current_samples)
-        selection = torch.isin(current_samples, self.reg_downstream)
+        ftensor = self.transfers.to(device=ttensor.device)
+        indices = torch.searchsorted(self.reg_downstream, samples)
+        selection = torch.isin(samples, self.reg_downstream)
         ttensor[..., selection, :] = ftensor[..., indices[selection], :]
         ttensor = ttensor.to(device=ttensor.device)
 
+        # Flux to mean
+        ttensor_flux = ttensor
+        ttensor_mean = ttensor / (86400 * area)
+
         # Transform
-        ttensor = self.transform(
-            feature=tfeature,
+        ttensor_flux = self.transform(
+            feature=tfeature_flux,
             dataset="input",
-            tensor=ttensor,
+            tensor=ttensor_flux,
+            **loader_kwargs,
         )
-        xs[key][..., [tindex]] = ttensor
+        ttensor_mean = self.transform(
+            feature=tfeature_mean,
+            dataset="input",
+            tensor=ttensor_mean,
+            **loader_kwargs,
+        )
+        xs[key][..., tindex_flux] = ttensor_flux[..., 0]
+        xs[key][..., tindex_mean] = ttensor_mean[..., 0]
 
         # Cleanup
         self.reg_indices = None
@@ -191,13 +256,14 @@ class OrderRunner(ISuperRunner):
 
             if (index > 0) and self.transfer:
                 xs = self.execute_transfer(
-                    current_samples=current_kwargs.pop("samples"),
+                    loader_kwargs=current_kwargs,
                     **xs,
                 )
 
             if (index < len(self.loader) - 1) and self.transfer:
                 self.register_transfer(
                     current_downstream=current_kwargs.pop("downstream"),
+                    loader_kwargs=current_kwargs,
                 )
 
             self.runner.run(

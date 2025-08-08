@@ -29,6 +29,7 @@ class ICombinedTrainer(ITrainer, abc.ABC):
             )
             trainer.register_hook(on_prefix_trainer_train)
 
+        self.ytrues = {}
         self.losses = None
         self.loss_count = None
 
@@ -37,6 +38,15 @@ class ICombinedTrainer(ITrainer, abc.ABC):
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs,
     ) -> None:
+        subfeatures = [
+            f
+            for f in kwargs.keys()
+            if not f.startswith(tuple(self.trainers.keys()))
+        ]
+        assert len(subfeatures) == 0, (
+            f"ICombinedTrainer.initialize called with features {subfeatures}, "
+            f"but only {self.trainers.keys()} features are allowed."
+        )
 
         # Initialize
         self.losses = {}

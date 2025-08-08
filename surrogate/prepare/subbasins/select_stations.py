@@ -34,18 +34,24 @@ train_stations = subset_stations.sample(
     n=train_train_nsamples, random_state=seed, axis=0
 )
 subset_stations = subset_stations.drop(train_stations.index, axis=0)
+train_stations = train_stations.sort_values(by="area")
+train_stations = train_stations.iloc[[0, -1]]
 train_stations = train_stations.sort_index()
 
 validate_stations = subset_stations.sample(
     n=train_validate_nsamples, random_state=seed, axis=0
 )
 subset_stations = subset_stations.drop(validate_stations.index, axis=0)
+validate_stations = validate_stations.sort_values(by="area")
+validate_stations = validate_stations.iloc[[0, -1]]
 validate_stations = validate_stations.sort_index()
 
 test_stations = subset_stations.sample(
     n=test_nsamples, random_state=seed, axis=0
 )
 subset_stations = subset_stations.drop(test_stations.index, axis=0)
+test_stations = test_stations.sort_values(by="area")
+test_stations = test_stations.iloc[[0, -1]]
 test_stations = test_stations.sort_index()
 
 print(

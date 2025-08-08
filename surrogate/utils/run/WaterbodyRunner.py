@@ -1,3 +1,5 @@
+import copy
+
 import torch
 
 from utils.run.ISuperRunner import ISuperRunner
@@ -19,8 +21,8 @@ class WaterbodyRunner(ISuperRunner):
         for runner in self.runners.values():
             if runner == self.runner:
                 continue
-            runner.deregister_forward_hook(hook=self.on_runner_forward)
-            runner.deregister_run_hook(hook=self.on_runner_run)
+            runner.register_forward_hook(hook=self.on_runner_forward)
+            runner.register_run_hook(hook=self.on_runner_run)
 
     def register_run_features(self, features: list[str]) -> None:
         super().register_run_features(features=features)
@@ -57,14 +59,6 @@ class WaterbodyRunner(ISuperRunner):
                     f"running waterbody {index} ({waterbody_type}) out of {len(self.loader)}"
                 )
 
-            if self.derive:
-
-                final_storage = None
-                if self.final_storage_feature in xs:
-                    final_storage = xs.pop(self.final_storage_feature)
-
-                self.prepare_derive(x=xs["x"], final_storage=final_storage)
-
             runner.run(
                 **xs,
                 loader_kwargs=current_kwargs,
@@ -77,10 +71,14 @@ class WaterbodyRunner(ISuperRunner):
         dataset: str,
         tensor: torch.Tensor,
         waterbody_types: torch.Tensor,
+        **kwargs: torch.Tensor,
     ) -> torch.Tensor:
 
-        loader = self.loader
-        loader.initialize(tensor=tensor, waterbody_types=waterbody_types)
+        loader = copy.copy(self.loader)
+        loader.initialize(
+            tensors={"tensor": tensor},
+            waterbody_types=waterbody_types,
+        )
 
         transforms = []
         for tensors in loader:
@@ -102,10 +100,14 @@ class WaterbodyRunner(ISuperRunner):
         dataset: str,
         tensor: torch.Tensor,
         waterbody_types: torch.Tensor,
+        **kwargs: torch.Tensor,
     ) -> torch.Tensor:
 
-        loader = self.loader
-        loader.initialize(tensor=tensor, waterbody_types=waterbody_types)
+        loader = copy.copy(self.loader)
+        loader.initialize(
+            tensors={"tensor": tensor},
+            waterbody_types=waterbody_types,
+        )
 
         detransforms = []
         for tensors in loader:
@@ -116,6 +118,7 @@ class WaterbodyRunner(ISuperRunner):
                 tensor=tensor,
                 feature=feature,
                 dataset=dataset,
+                **kwargs,
             )
             detransforms.append(tensor)
         detransform = loader.reconstruct(tensor=detransforms)

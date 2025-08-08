@@ -19,8 +19,8 @@ from utils.run.SequenceRunner import SequenceRunner
 from utils.run.BatchRunner import BatchRunner
 
 from utils.train.ModuleTrainer import ModuleTrainer
-from utils.train.SequenceTrainer import SequenceTrainer
-from utils.train.BatchTrainer import BatchTrainer
+from utils.train.SequenceSuperTrainer import SequenceSuperTrainer
+from utils.train.BatchSuperTrainer import BatchSuperTrainer
 
 from train.utils.IModelTrainer import IModelTrainer
 
@@ -77,7 +77,7 @@ class SequentialModelTrainer(IModelTrainer):
         sequence_size: int,
         spinup_steps: int,
         gpu: int = 0,
-    ) -> SequenceTrainer:
+    ) -> SequenceSuperTrainer:
 
         model_runner = ModuleRunner(model=model)
         model_trainer = ModuleTrainer(
@@ -86,23 +86,23 @@ class SequentialModelTrainer(IModelTrainer):
 
         batch_sampler = BatchSampler(
             batch_size=sample_size,
-            shuffle=True,
+            shuffle=optimizer is not None,
         )
         batch_loader = BatchLoader(sampler=batch_sampler)
-        batch_loader = GpuPrefetcher(loader=batch_loader, gpu=gpu)
         batch_runner = BatchRunner(runner=model_runner, loader=batch_loader)
-        batch_trainer = BatchTrainer(
+        batch_trainer = BatchSuperTrainer(
             runner=batch_runner, trainer=model_trainer
         )
 
         sequence_sampler = SequenceSampler(sequence_size=sequence_size)
         sequence_loader = SequenceLoader(sampler=sequence_sampler)
+        sequence_loader = GpuPrefetcher(loader=sequence_loader, gpu=gpu)
         sequence_runner = SequenceRunner(
             runner=batch_runner,
             loader=sequence_loader,
             state_features=["hidden", "cell"],
         )
-        sequence_trainer = SequenceTrainer(
+        sequence_trainer = SequenceSuperTrainer(
             runner=sequence_runner,
             trainer=batch_trainer,
             spinup_steps=spinup_steps,

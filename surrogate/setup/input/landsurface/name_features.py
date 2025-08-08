@@ -31,6 +31,10 @@ for feature_file in feature_files:
         "mean" if c == "to_mean" else a
         for a, c in zip(features["aggregation_name"], features["conversion"])
     ]
+    features["aggregation_name"] = [
+        "anomaly" if c == "to_anomaly" else a
+        for a, c in zip(features["aggregation_name"], features["conversion"])
+    ]
 
     name_fields = [
         list(filter(lambda f: f != "", [s, n, a]))

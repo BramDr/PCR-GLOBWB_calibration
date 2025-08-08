@@ -30,10 +30,15 @@ class TransferModel(torch.nn.Module):
 
         self._input_features = input_features
         if input_features is not None and len(input_features) != input_size:
-            raise ValueError("Input features length is not identical to the input size")
+            raise ValueError(
+                "Input features length is not identical to the input size"
+            )
 
         self._input_transformers = input_transformers
-        if input_transformers is not None and len(input_transformers) != input_size:
+        if (
+            input_transformers is not None
+            and len(input_transformers) != input_size
+        ):
             raise ValueError(
                 "Input transformers length is not identical to the input size"
             )
@@ -45,7 +50,10 @@ class TransferModel(torch.nn.Module):
             )
 
         self._output_transformers = output_transformers
-        if output_transformers is not None and len(output_transformers) != output_size:
+        if (
+            output_transformers is not None
+            and len(output_transformers) != output_size
+        ):
             raise ValueError(
                 "Output transformers length is not identical to the output size"
             )
@@ -59,7 +67,9 @@ class TransferModel(torch.nn.Module):
             if index == len(hidden_sizes) - 1:
                 hidden_size = output_size
 
-            linear = torch.nn.Linear(in_features=input_size, out_features=hidden_size)
+            linear = torch.nn.Linear(
+                in_features=input_size, out_features=hidden_size
+            )
             layers.append(linear)
 
             if index != len(hidden_sizes) - 1:
@@ -109,10 +119,10 @@ class TransferModel(torch.nn.Module):
         torch.save(state_dict, state_dict_file)
 
         meta = {
-            "input_features": self._input_features,
-            "output_features": self._output_features,
-            "input_transformers": self._input_transformers,
-            "output_transformers": self._output_transformers,
+            "input_features": self.input_features,
+            "output_features": self.output_features,
+            "input_transformers": self.input_transformers,
+            "output_transformers": self.output_transformers,
         }
         meta_file = pl.Path("{}/model_meta.pkl".format(out_dir))
         meta_file.parent.mkdir(parents=True, exist_ok=True)
@@ -120,7 +130,9 @@ class TransferModel(torch.nn.Module):
             pickle.dump(meta, f)
 
     @staticmethod
-    def load(save_dir: pl.Path, dropout_rate: float = 0, gpu: int = 0) -> TransferModel:
+    def load(
+        save_dir: pl.Path, dropout_rate: float = 0, gpu: int = 0
+    ) -> TransferModel:
 
         meta_file = pl.Path("{}/model_meta.pkl".format(save_dir))
         with open(meta_file, "rb") as f:
@@ -134,7 +146,11 @@ class TransferModel(torch.nn.Module):
         state_dict_file = pl.Path("{}/state_dict.pt".format(save_dir))
         state_dict = torch.load(state_dict_file, map_location="cpu")
 
-        keys = [key for key in state_dict.keys() if "linear" in key and "weight" in key]
+        keys = [
+            key
+            for key in state_dict.keys()
+            if "linear" in key and "weight" in key
+        ]
         input_size = [state_dict[key].shape[1] for key in keys][0]
         output_size = [state_dict[key].shape[0] for key in keys][-1]
         hidden_sizes = [state_dict[key].shape[0] for key in keys]

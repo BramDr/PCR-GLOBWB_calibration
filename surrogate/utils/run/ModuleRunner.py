@@ -53,7 +53,7 @@ class ModuleRunner(IRunner):
         if verbose > 0:
             print("running model")
 
-        xs = {f: x[..., i] for f, i in self.forward_indices.items()}
+        xs = {f: x[..., i].clone() for f, i in self.forward_indices.items()}
         if "hidden" in self.forward_features:
             xs["hidden"] = hidden
         if "cell" in self.forward_features:
@@ -73,7 +73,7 @@ class ModuleRunner(IRunner):
             cell = y[1][1].detach()
             y = y[0]
 
-        ys = {f: y[..., i] for f, i in self.run_indices.items()}
+        ys = {f: y[..., i].clone() for f, i in self.run_indices.items()}
         if "hidden" in self.run_features:
             ys["hidden"] = hidden
         if "cell" in self.run_features:
@@ -88,6 +88,7 @@ class ModuleRunner(IRunner):
         feature: str,
         dataset: str,
         tensor: torch.Tensor,
+        **kwargs: torch.Tensor,
     ) -> torch.Tensor:
         assert dataset in [
             "input",
@@ -107,6 +108,7 @@ class ModuleRunner(IRunner):
         feature: str,
         dataset: str,
         tensor: torch.Tensor,
+        **kwargs: torch.Tensor,
     ) -> torch.Tensor:
         assert dataset in [
             "input",
@@ -134,9 +136,11 @@ class ModuleRunner(IRunner):
     def y_index(self, feature: str) -> int:
         index = np.nonzero(self.model.output_features == feature)[0]
         if len(index) == 0:
-            raise ValueError(f"Feature {feature} not found in input features.")
+            raise ValueError(
+                f"Feature {feature} not found in output features."
+            )
         if len(index) > 1:
             raise ValueError(
-                f"Feature {feature} found multiple times in input features."
+                f"Feature {feature} found multiple times in output features."
             )
         return index[0]

@@ -57,6 +57,7 @@ def anomaly_data(
                 for base_feature_file in base_feature_files:
                     with np.load(base_feature_file) as data:
                         names += list(data.keys())
+                names = sorted(set(names))
 
             for name in names:
                 data = AMData().load(
@@ -77,6 +78,6 @@ def anomaly_data(
                 data = AMData(meta=meta, array=array)
                 data.save(
                     directory=out_dataset_dir,
-                    name=name,
                     verbose=verbose - 1,
+                    name=name,
                 )

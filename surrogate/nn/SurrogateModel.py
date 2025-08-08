@@ -33,10 +33,15 @@ class SurrogateModel(torch.nn.Module):
 
         self._input_features = input_features
         if input_features is not None and len(input_features) != input_size:
-            raise ValueError("Input features length is not identical to the input size")
+            raise ValueError(
+                "Input features length is not identical to the input size"
+            )
 
         self._input_transformers = input_transformers
-        if input_transformers is not None and len(input_transformers) != input_size:
+        if (
+            input_transformers is not None
+            and len(input_transformers) != input_size
+        ):
             raise ValueError(
                 "Input transformers length is not identical to the input size"
             )
@@ -48,7 +53,10 @@ class SurrogateModel(torch.nn.Module):
             )
 
         self._output_transformers = output_transformers
-        if output_transformers is not None and len(output_transformers) != output_size:
+        if (
+            output_transformers is not None
+            and len(output_transformers) != output_size
+        ):
             raise ValueError(
                 "Output transformers length is not identical to the output size"
             )
@@ -155,10 +163,10 @@ class SurrogateModel(torch.nn.Module):
         torch.save(state_dict, state_dict_file)
 
         meta = {
-            "input_features": self._input_features,
-            "output_features": self._output_features,
-            "input_transformers": self._input_transformers,
-            "output_transformers": self._output_transformers,
+            "input_features": self.input_features,
+            "output_features": self.output_features,
+            "input_transformers": self.input_transformers,
+            "output_transformers": self.output_transformers,
         }
         meta_file = pl.Path("{}/model_meta.pkl".format(out_dir))
         meta_file.parent.mkdir(parents=True, exist_ok=True)
@@ -194,7 +202,9 @@ class SurrogateModel(torch.nn.Module):
         ]
         input_size = [state_dict[key].shape[1] for key in in_keys][0]
         output_size = [state_dict[key].shape[0] for key in out_keys][0]
-        n_lstm = len([key for key in state_dict.keys() if "lstm.weight_ih" in key])
+        n_lstm = len(
+            [key for key in state_dict.keys() if "lstm.weight_ih" in key]
+        )
         in_hidden_size = [state_dict[key].shape[0] for key in in_keys]
         out_hidden_size = [state_dict[key].shape[1] for key in out_keys]
 

@@ -1,5 +1,6 @@
+import warnings
+
 import torch
-import numpy as np
 
 from utils.run.ISuperRunner import ISuperRunner
 from utils.run.IRunner import IRunner
@@ -17,7 +18,10 @@ class SequenceRunner(ISuperRunner):
     ) -> None:
         super().__init__(runner=runner, loader=loader)
 
-        assert len(state_features) > 0, "State features must not be empty"
+        if len(state_features) == 0:
+            warnings.warn(
+                "State features are empty, this may lead to unexpected behavior."
+            )
 
         self.final_features = final_features
         self.state_features = state_features

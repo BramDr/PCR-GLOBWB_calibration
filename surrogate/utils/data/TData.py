@@ -11,7 +11,10 @@ class TData:
         self.transformers = transformers
 
     def _load_transformer_feature(
-        self, feature: str, directory: pl.Path, verbose: int = 1
+        self,
+        feature: str,
+        directory: pl.Path,
+        verbose: int = 1,
     ) -> Transformer:
         transformer_file = directory / f"{feature}_transformer.pkl"
         if not transformer_file.exists():
@@ -28,15 +31,20 @@ class TData:
         return transformer
 
     def load(
-        self, directory: pl.Path, features: Sequence[str], verbose: int = 0
+        self,
+        directory: pl.Path,
+        features: Sequence[str],
+        verbose: int = 0,
     ) -> TData:
 
         transformers = {}
         for feature in features:
             transformer = self._load_transformer_feature(
-                feature=feature, directory=directory, verbose=verbose - 1
+                feature=feature,
+                directory=directory,
+                verbose=verbose - 1,
             )
-            transformers[feature] = transformer
+            transformers[str(feature)] = transformer
 
         self.transformers = transformers
         if verbose > 0:

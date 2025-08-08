@@ -11,5 +11,4 @@ save_dataset_spatial(
     data_dir=setup_dir,
     out_dir=out_dir,
     dataset="input",
-    map_waterbodies=False,
 )

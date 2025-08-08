@@ -16,7 +16,7 @@ from utils.run.ModuleRunner import ModuleRunner
 from utils.run.BatchRunner import BatchRunner
 
 from utils.train.ModuleTrainer import ModuleTrainer
-from utils.train.BatchTrainer import BatchTrainer
+from utils.train.BatchSuperTrainer import BatchSuperTrainer
 
 from train.utils.IModelTrainer import IModelTrainer
 
@@ -65,7 +65,7 @@ class BatchModelTrainer(IModelTrainer):
         optimizer: optim.Optimizer | None,
         sample_size: int,
         gpu: int = 0,
-    ) -> BatchTrainer:
+    ) -> BatchSuperTrainer:
 
         model_runner = ModuleRunner(model=model)
         model_trainer = ModuleTrainer(
@@ -74,12 +74,12 @@ class BatchModelTrainer(IModelTrainer):
 
         batch_sampler = BatchSampler(
             batch_size=sample_size,
-            shuffle=True,
+            shuffle=optimizer is not None,
         )
         batch_loader = BatchLoader(sampler=batch_sampler)
         batch_loader = GpuPrefetcher(loader=batch_loader, gpu=gpu)
         batch_runner = BatchRunner(runner=model_runner, loader=batch_loader)
-        batch_trainer = BatchTrainer(
+        batch_trainer = BatchSuperTrainer(
             runner=batch_runner, trainer=model_trainer
         )
 

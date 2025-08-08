@@ -16,6 +16,7 @@ fixed_features = {
     "routing_waterbody_fraction_agg": 0,
 }
 replace_features = {
+    "routing_area_agg": "routing_area_agg",
     "routing_area_sum_agg": "routing_area_agg",
 }
 

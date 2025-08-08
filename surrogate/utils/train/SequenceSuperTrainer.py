@@ -3,13 +3,10 @@ import torch
 from utils.run.SequenceRunner import SequenceRunner
 from utils.train.ITrainer import ITrainer
 from utils.train.ISuperTrainer import ISuperTrainer
-from utils.train.TransferSuperTrainer import TransferSuperTrainer
-from utils.train.SurrogateSuperTrainer import SurrogateSuperTrainer
-from utils.train.SurrogateTrainer import SurrogateTrainer
-from utils.train.ModuleTrainer import ModuleTrainer
+from utils.train.ICombinedTrainer import ICombinedTrainer
 
 
-class SequenceTrainer(ISuperTrainer):
+class SequenceSuperTrainer(ISuperTrainer):
 
     def __init__(
         self,
@@ -26,27 +23,16 @@ class SequenceTrainer(ISuperTrainer):
         self.step = None
 
     def get_root_trainers(self, trainer: ITrainer) -> ITrainer:
-        if isinstance(trainer, ModuleTrainer):
-            return [trainer]
-        if isinstance(trainer, SurrogateTrainer):
-            return [trainer]
-
         if isinstance(trainer, ISuperTrainer):
             return self.get_root_trainers(trainer.trainer)
-
-        trainers = None
-        if isinstance(trainer, TransferSuperTrainer):
+        if isinstance(trainer, ICombinedTrainer):
             trainers = [
                 self.get_root_trainers(t) for t in trainer.trainers.values()
             ]
-        elif isinstance(trainer, SurrogateSuperTrainer):
-            trainers = [
-                self.get_root_trainers(t) for t in trainer.trainers.values()
-            ]
-
-        if trainers is not None:
             trainers = [t for sublist in trainers for t in sublist]
             return trainers
+        if isinstance(trainer, ITrainer):
+            return [trainer]
 
         raise NotImplementedError()
 

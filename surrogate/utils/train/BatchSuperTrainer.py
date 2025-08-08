@@ -3,7 +3,7 @@ from utils.train.ITrainer import ITrainer
 from utils.run.BatchRunner import BatchRunner
 
 
-class BatchTrainer(ISuperTrainer):
+class BatchSuperTrainer(ISuperTrainer):
 
     def __init__(self, runner: BatchRunner, trainer: ITrainer) -> None:
         super().__init__(runner=runner, trainer=trainer)

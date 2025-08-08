@@ -1,7 +1,7 @@
 import pathlib as pl
 
 
-def _backup_unlink(
+def _backup(
     feature: str,
     save_dir: pl.Path,
     bkp_dir: pl.Path,
@@ -24,6 +24,11 @@ def _backup_unlink(
             meta_out.parent.mkdir(parents=True, exist_ok=True)
             meta_file.rename(meta_out)
 
+
+def _unlink(
+    feature: str,
+    save_dir: pl.Path,
+):
     array_files = save_dir.rglob(f"{feature}.npz")
     array_files = sorted(array_files)
     for array_file in array_files:
@@ -63,8 +68,12 @@ def backup_data(
         features = sorted(set(features))
 
         flux_features = [f for f in features if f.endswith("_flux")]
+        mean_features = [f for f in features if f.endswith("_mean")]
 
         features = flux_features + additional_features
 
         for feature in features:
-            _backup_unlink(feature, save_dataset_dir, out_dataset_dir)
+            _backup(feature, save_dataset_dir, out_dataset_dir)
+            _unlink(feature, save_dataset_dir)
+        for feature in mean_features:
+            _unlink(feature, save_dataset_dir)

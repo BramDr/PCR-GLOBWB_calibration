@@ -42,13 +42,12 @@ for subset in subsets:
     x_meta = data.meta
 
     # Transform x data
-    function_x = x.clone()
     for feature_index, transformer in enumerate(
         model.input_transformers.values()
     ):
-        tensor = function_x[..., [feature_index]]
+        tensor = x[..., [feature_index]]
         tensor = transformer.transform(data=tensor)
-        function_x[..., [feature_index]] = tensor
+        x[..., [feature_index]] = tensor
     print(x.shape)
 
     function = functions[0]
@@ -66,7 +65,7 @@ for subset in subsets:
         )
 
         # Predict
-        ys = predicter.run(x=function_x, verbose=1)
+        ys = predicter.run(x=x, verbose=1)
         y = ys["y"]
         y_meta = x_meta.copy()
         y_meta["features"] = model.output_features

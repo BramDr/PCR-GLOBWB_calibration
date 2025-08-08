@@ -14,7 +14,7 @@ def save_dataset_spatial_names(
     subset_name: str | None = None,
     spinup: int = 0,
     subset_patterns: list[str] | None = None,
-    map_waterbodies: bool = True,
+    map_waterbodies: bool = False,
     force_output: bool = True,
 ) -> None:
 
@@ -54,13 +54,17 @@ def save_dataset_spatial_names(
             subset_ldd = ldd.loc[cells.index]
 
         feature_files = data_dataset_dir.rglob("*.npz")
-        feature_file = next(feature_files, None)
-        if feature_file is None:
+        feature_files = sorted(feature_files)
+        if len(feature_files) == 0:
             continue
 
-        with np.load(feature_file) as data:
-            names = data.keys()
-            names = sorted(names)
+        namess = []
+        for feature_file in feature_files:
+            with np.load(feature_file) as data:
+                names = data.keys()
+                namess += list(names)
+        names = list(set(namess))
+        names = sorted(names)
 
         features = [f.stem for f in feature_files]
         features = sorted(set(features))

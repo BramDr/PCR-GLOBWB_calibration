@@ -10,19 +10,23 @@ from nn.functional.Transformer import Transformer
 
 class IModel(abc.ABC, torch.nn.Module):
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def input_features(self) -> np.ndarray:
         pass
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def output_features(self) -> np.ndarray:
         pass
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def input_transformers(self) -> dict[str, Transformer]:
         pass
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def output_transformers(self) -> dict[str, Transformer]:
         pass
 
@@ -32,7 +36,9 @@ class IModel(abc.ABC, torch.nn.Module):
 
     @staticmethod
     @abc.abstractmethod
-    def load(save_dir: pl.Path, dropout_rate: float = 0, gpu: int = 0) -> IModel:
+    def load(
+        save_dir: pl.Path, dropout_rate: float = 0, gpu: int = 0
+    ) -> IModel:
         pass
 
     @staticmethod

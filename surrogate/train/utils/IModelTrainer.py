@@ -1,6 +1,7 @@
 import abc
 import copy
-from typing import Iterable
+import time
+from typing import Iterable, Iterator
 
 import torch
 import torch.nn as nn
@@ -66,10 +67,108 @@ class IModelTrainer(abc.ABC):
                 iterable_kwargs[key] = value
         return iterable_kwargs
 
+    def _run_iterable(
+        self,
+        length: int,
+        loader_kwargs: dict[str, Iterator[torch.Tensor]],
+        trainer: ITrainer,
+        verbose: int,
+        **kwargs: Iterator[torch.Tensor],
+    ):
+        for index in range(length):
+            if (verbose > 1) and (length > 1):
+                print(f"training data {index} out of {length}")
+
+            ptime = time.perf_counter()
+
+            xs = {k: next(v) for k, v in kwargs.items()}
+            loaders = {k: next(v) for k, v in loader_kwargs.items()}
+
+            for k, x in xs.items():
+                if torch.isnan(x).any():
+                    raise ValueError(f"NaNs detected in training data {k}")
+
+            ytrues = {k: v for k, v in xs.items() if k.endswith("ytrue")}
+            xs = {k: v for k, v in xs.items() if not k.endswith("ytrue")}
+
+            ptime = time.perf_counter() - ptime
+            if verbose > 1:
+                print(f"Data preparation took {ptime:.2f} seconds")
+
+            ptime = time.perf_counter()
+
+            # Train
+            trainer.initialize(
+                **ytrues,
+                loader_kwargs=loaders,
+            )
+            trainer.runner.run(
+                **xs,
+                loader_kwargs=loaders,
+                verbose=verbose - 1,
+            )
+
+            ptime = time.perf_counter() - ptime
+            if verbose > 1:
+                print(f"Trainer run took {ptime:.2f} seconds")
+
+    def _run_training(
+        self,
+        loader_kwargs: dict[str, Iterable[torch.Tensor]],
+        verbose: int,
+        **kwargs: Iterable[torch.Tensor],
+    ):
+        template_key = next(iter(kwargs.keys()))
+        template_len = len(kwargs[template_key])
+        kwargs = {k: iter(v) for k, v in kwargs.items()}
+        loader_kwargs = {k: iter(v) for k, v in loader_kwargs.items()}
+
+        with torch.enable_grad():
+            ptime = time.perf_counter()
+
+            self._run_iterable(
+                length=template_len,
+                loader_kwargs=loader_kwargs,
+                trainer=self.trainer,
+                verbose=verbose,
+                **kwargs,
+            )
+
+            ptime = time.perf_counter() - ptime
+            if verbose > 1:
+                print(f"Training took {ptime:.2f} seconds")
+
+    def _run_validation(
+        self,
+        loader_kwargs: dict[str, Iterable[torch.Tensor]],
+        verbose: int,
+        **kwargs: Iterable[torch.Tensor],
+    ):
+        template_key = next(iter(kwargs.keys()))
+        template_len = len(kwargs[template_key])
+        kwargs = {k: iter(v) for k, v in kwargs.items()}
+        loader_kwargs = {k: iter(v) for k, v in loader_kwargs.items()}
+
+        with torch.inference_mode():
+            ptime = time.perf_counter()
+
+            self._run_iterable(
+                length=template_len,
+                loader_kwargs=loader_kwargs,
+                trainer=self.validater,
+                verbose=verbose,
+                **kwargs,
+            )
+
+            ptime = time.perf_counter() - ptime
+            if verbose > 1:
+                print(f"Validation took {ptime:.2f} seconds")
+
     def run(
         self,
         nepochs: int,
-        loader_kwargs: dict[str, torch.Tensor] = {},
+        train_loader_kwargs: dict[str, torch.Tensor] = {},
+        validate_loader_kwargs: dict[str, torch.Tensor] = {},
         verbose: int = 0,
         **kwargs,
     ) -> None:
@@ -90,67 +189,21 @@ class IModelTrainer(abc.ABC):
         # Run
         for epoch in range(nepochs):
 
-            template_key = next(iter(train_kwargs.keys()))
-            template_len = len(train_kwargs[template_key])
-            train_kwargs_iter = {k: iter(v) for k, v in train_kwargs.items()}
-
-            with torch.enable_grad():
-                for index in range(template_len):
-                    if (verbose > 1) and (template_len > 1):
-                        print(f"training data {index} out of {template_len}")
-
-                    xs = {k: next(v) for k, v in train_kwargs_iter.items()}
-
-                    for k, x in xs.items():
-                        if torch.isnan(x).any():
-                            raise ValueError(
-                                f"NaNs detected in training data {k}"
-                            )
-
-                    ytrues = {k: xs[k] for k in xs if k.endswith("ytrue")}
-                    xs = {
-                        k: v for k, v in xs.items() if not k.endswith("ytrue")
-                    }
-
-                    # Train
-                    self.trainer.initialize(**ytrues, **loader_kwargs)
-                    self.trainer.runner.run(**xs, verbose=verbose - 1)
+            # Train
+            self._run_training(
+                loader_kwargs=train_loader_kwargs,
+                verbose=verbose,
+                **train_kwargs,
+            )
 
             # Validate
             run_validate = all(x is not None for x in validate_kwargs.values())
             if run_validate:
-
-                template_key = next(iter(validate_kwargs.keys()))
-                template_len = len(validate_kwargs[template_key])
-                validate_kwargs_iter = {
-                    k: iter(v) for k, v in validate_kwargs.items()
-                }
-
-                with torch.inference_mode():
-                    for index in range(template_len):
-                        if (verbose > 1) and (template_len > 1):
-                            print(
-                                f"validation data {index} out of {template_len}"
-                            )
-
-                        xs = {
-                            k: next(v) for k, v in validate_kwargs_iter.items()
-                        }
-                        for k, x in xs.items():
-                            if torch.isnan(x).any():
-                                raise ValueError(
-                                    f"NaNs detected in validation data {k}"
-                                )
-
-                        ytrues = {k: xs[k] for k in xs if k.endswith("ytrue")}
-                        xs = {
-                            k: v
-                            for k, v in xs.items()
-                            if not k.endswith("ytrue")
-                        }
-
-                        self.validater.initialize(**ytrues, **loader_kwargs)
-                        self.validater.runner.run(**xs, verbose=verbose - 1)
+                self._run_validation(
+                    loader_kwargs=validate_loader_kwargs,
+                    verbose=verbose,
+                    **validate_kwargs,
+                )
 
             # Register
             train_loss = torch.stack(self.train_losses).mean().item()

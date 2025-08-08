@@ -40,7 +40,6 @@ def compare_dataset_histogram(
             mapping=pn.aes(
                 x="value",
                 y=pn.after_stat("width*density"),
-                group="type",
                 fill="type",
             ),
             bins=32,

@@ -4,6 +4,8 @@ import numpy as np
 from utils.run.IRunner import IRunner
 from utils.run.ModuleRunner import ModuleRunner
 
+from nn.IModel import IModel
+
 
 class DerivedRunner(IRunner):
 
@@ -49,14 +51,19 @@ class DerivedRunner(IRunner):
         index = self.y_index(self.derive_feature)
         self.derived_index = index
 
-        self.input_influx = None
-        self.input_outflux = None
+        self.area_feature = "routing_area_sum_agg"
+        self.area_index = self.x_index(self.area_feature)
+
+        self.influx = None
+        self.outflux = None
         self.final_storage = None
+        self.area = None
 
     def initialize(self) -> None:
-        self.input_influx = 0
-        self.input_outflux = 0
+        self.influx = None
+        self.outflux = None
         self.final_storage = None
+        self.area = None
 
     def register_forward_features(self, features: list[str]) -> None:
         super().register_forward_features(features=features)
@@ -67,9 +74,15 @@ class DerivedRunner(IRunner):
         self.runner.register_run_features(features=features)
 
     def prepare_derive(self, x: torch.Tensor, **kwargs) -> torch.Tensor:
-        self.input_influx = 0
-        self.input_outflux = 0
+        # tensor = x[..., [self.area_index]]
+        # tensor = self.detransform(
+        #     feature=self.area_feature,
+        #     dataset="input",
+        #     tensor=tensor,
+        # )
+        # self.area = tensor[[0], ...]
 
+        influxes = []
         for feature, index in zip(
             self.input_influx_features, self.input_influx_indices
         ):
@@ -79,8 +92,13 @@ class DerivedRunner(IRunner):
                 dataset="input",
                 tensor=tensor,
             )
-            self.input_influx += tensor
+            # if feature.endswith("_mean"):
+            #     tensor = tensor * (self.area / 86400)
+            influxes.append(tensor[..., 0])
+        self.influx = torch.stack(influxes, dim=-1)
+        self.influx = self.influx.sum(dim=-1, keepdim=True)
 
+        outfluxes = []
         for feature, index in zip(
             self.input_outflux_features, self.input_outflux_indices
         ):
@@ -90,7 +108,11 @@ class DerivedRunner(IRunner):
                 dataset="input",
                 tensor=tensor,
             )
-            self.input_outflux += tensor
+            # if feature.endswith("_mean"):
+            #     tensor = tensor * (self.area / 86400)
+            outfluxes.append(tensor[..., 0])
+        self.outflux = torch.stack(outfluxes, dim=-1)
+        self.outflux = self.outflux.sum(dim=-1, keepdim=True)
 
         self.final_storage = kwargs.pop(self.final_storage_feature, None)
         if self.final_storage is not None:
@@ -99,6 +121,8 @@ class DerivedRunner(IRunner):
                 dataset="output",
                 tensor=self.final_storage,
             )
+            # if self.storage_feature.endswith("_mean"):
+            #     self.final_storage = self.final_storage * (self.area / 86400)
 
         return kwargs
 
@@ -125,8 +149,6 @@ class DerivedRunner(IRunner):
         self.on_run(**kwargs)
 
     def execute_derive(self, **kwargs: torch.Tensor | None) -> None:
-        self.output_influx = 0
-        self.output_outflux = 0
 
         for feature in self.output_influx_features:
             tensor = kwargs[feature]
@@ -135,7 +157,9 @@ class DerivedRunner(IRunner):
                 dataset="output",
                 tensor=tensor,
             )
-            self.output_influx += tensor
+            if feature.endswith("_mean"):
+                tensor = tensor * (self.area / 86400)
+            self.influx += tensor
 
         for feature in self.output_outflux_features:
             tensor = kwargs[feature]
@@ -144,14 +168,11 @@ class DerivedRunner(IRunner):
                 dataset="output",
                 tensor=tensor,
             )
-            self.output_outflux += tensor
+            if feature.endswith("_mean"):
+                tensor = tensor * (self.area / 86400)
+            self.outflux += tensor
 
-        derived = (
-            self.input_influx
-            + self.output_influx
-            - self.input_outflux
-            - self.output_outflux
-        )
+        derived = self.influx - self.outflux
 
         storage = kwargs[self.storage_feature]
         storage = self.detransform(
@@ -159,15 +180,24 @@ class DerivedRunner(IRunner):
             dataset="output",
             tensor=storage,
         )
+        if self.storage_feature.endswith("_mean"):
+            storage = storage * (self.area / 86400)
 
-        difference = torch.diff(storage, dim=0, prepend=self.final_storage)
+        if "anomaly" in self.storage_feature:
+            difference = storage
+        else:
+            difference = torch.diff(storage, dim=0, prepend=self.final_storage)
         start = derived.shape[0] - difference.shape[0]
         derived[start:, ...] -= difference
+
         derived = self.transform(
             feature=self.derive_feature,
             dataset="output",
             tensor=derived,
         )
+
+        self.influx = None
+        self.outflux = None
 
         return derived
 
@@ -193,11 +223,13 @@ class DerivedRunner(IRunner):
         feature: str,
         dataset: str,
         tensor: torch.Tensor,
+        **kwargs: torch.Tensor,
     ) -> torch.Tensor:
         return self.runner.transform(
             feature=feature,
             dataset=dataset,
             tensor=tensor,
+            **kwargs,
         )
 
     def detransform(
@@ -205,11 +237,13 @@ class DerivedRunner(IRunner):
         feature: str,
         dataset: str,
         tensor: torch.Tensor,
+        **kwargs: torch.Tensor,
     ) -> torch.Tensor:
         return self.runner.detransform(
             feature=feature,
             dataset=dataset,
             tensor=tensor,
+            **kwargs,
         )
 
     def x_index(self, feature: str) -> np.ndarray:
@@ -217,3 +251,7 @@ class DerivedRunner(IRunner):
 
     def y_index(self, feature: str) -> np.ndarray:
         return self.runner.y_index(feature=feature)
+
+    @property
+    def model(self) -> IModel:
+        return self.runner.model

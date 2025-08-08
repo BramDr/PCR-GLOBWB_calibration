@@ -41,12 +41,6 @@ def generate_data(
 
         out_dataset_dir = out_dir / dataset_dir
 
-        area_data = AMData().load(
-            directories=[save_dataset_dir.parent / "input"],
-            features=["routing_area_sum_agg"],
-        )
-        area = area_data.array
-
         feature = features[0]
         for feature in features:
             if verbose > 0:
@@ -71,6 +65,14 @@ def generate_data(
                 for base_feature_file in base_feature_files:
                     with np.load(base_feature_file) as data:
                         names += list(data.keys())
+                names = sorted(set(names))
+
+            if names[0] is None:
+                area_data = AMData().load(
+                    directories=[save_dataset_dir.parent / "input"],
+                    features=["routing_area_sum_agg"],
+                )
+                area = area_data.array
 
             for name in names:
                 data = AMData().load(
@@ -79,6 +81,14 @@ def generate_data(
                     name=name,
                 )
                 print(data)
+
+                if name is not None:
+                    area_data = AMData().load(
+                        directories=[save_dataset_dir.parent / "input"],
+                        features=["routing_area_sum_agg"],
+                        name=name,
+                    )
+                    area = area_data.array
 
                 array = data.array
                 if generate_flux:
@@ -94,4 +104,5 @@ def generate_data(
                 data.save(
                     directory=out_dataset_dir,
                     verbose=verbose - 1,
+                    name=name,
                 )

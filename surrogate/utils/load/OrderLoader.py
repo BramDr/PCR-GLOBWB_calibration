@@ -18,8 +18,31 @@ class OrderLoader(ILoader):
         super().__init__(sampler=sampler, clone=clone)
 
     def _next_items(self, indices: torch.Tensor) -> dict[str, torch.Tensor]:
+        expanded = {}
+        for tensor in self.tensors.values():
+            if tensor is None:
+                continue
+
+            if tensor.ndim == 3:
+                expand = indices[None, :, None]
+                expand = expand.expand(tensor.size(0), -1, tensor.size(-1))
+            elif tensor.ndim == 2:
+                expand = indices[:, None]
+                expand = expand.expand(-1, tensor.size(-1))
+            else:
+                raise ValueError(
+                    f"Unsupported tensor dimension: {tensor.ndim}"
+                )
+
+            expand = expand.to(tensor.device, non_blocking=True)
+            expanded[tensor.device, tensor.shape] = expand
+
         return {
-            k: (t if t is None else t[..., indices, :])
+            k: (
+                torch.gather(t, -2, expanded[(t.device, t.shape)])
+                if t is not None
+                else t
+            )
             for k, t in self.tensors.items()
         }
 
