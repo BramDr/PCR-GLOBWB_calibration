@@ -66,9 +66,13 @@ for bin_index in reversed(cells["bin"].unique()):
     train_validate_nsamples = int(train_nsamples * validate_fraction)
     train_train_nsamples = train_nsamples - train_validate_nsamples
 
-    subset_cells = bin_cells.sample(n=subset_nsamples, random_state=seed, axis=0)
+    subset_cells = bin_cells.sample(
+        n=subset_nsamples, random_state=seed, axis=0
+    )
 
-    train_cells = subset_cells.sample(n=train_train_nsamples, random_state=seed, axis=0)
+    train_cells = subset_cells.sample(
+        n=train_train_nsamples, random_state=seed, axis=0
+    )
     subset_cells = subset_cells.drop(train_cells.index, axis=0)
 
     validate_cells = subset_cells.sample(
@@ -76,7 +80,9 @@ for bin_index in reversed(cells["bin"].unique()):
     )
     subset_cells = subset_cells.drop(validate_cells.index, axis=0)
 
-    test_cells = subset_cells.sample(n=test_nsamples, random_state=seed, axis=0)
+    test_cells = subset_cells.sample(
+        n=test_nsamples, random_state=seed, axis=0
+    )
     subset_cells = subset_cells.drop(test_cells.index, axis=0)
 
     train_cells_list.append(train_cells.copy())
@@ -97,7 +103,9 @@ test_cells = test_cells.sort_index()
 
 print(
     "samples: train {}, validate {} and test {}".format(
-        train_cells.index.size, validate_cells.index.size, test_cells.index.size
+        train_cells.index.size,
+        validate_cells.index.size,
+        test_cells.index.size,
     )
 )
 

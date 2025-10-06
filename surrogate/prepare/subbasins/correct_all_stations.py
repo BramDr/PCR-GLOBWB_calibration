@@ -30,15 +30,19 @@ north = round(north)
 east = round(west + cellSize * nrCols)
 south = round(north - cellSize * nrRows)
 
-lons = np.linspace(start=west + cellSize / 2, stop=east - cellSize / 2, num=nrCols)
-lats = np.linspace(start=north - cellSize / 2, stop=south + cellSize / 2, num=nrRows)
+lons = np.linspace(
+    start=west + cellSize / 2, stop=east - cellSize / 2, num=nrCols
+)
+lats = np.linspace(
+    start=north - cellSize / 2, stop=south + cellSize / 2, num=nrRows
+)
 
 accumulation = xr.DataArray(
     accumulation, dims=("lat", "lon"), coords={"lat": lats, "lon": lons}
 ).astype("float32")
-ids = xr.DataArray(ids, dims=("lat", "lon"), coords={"lat": lats, "lon": lons}).astype(
-    "int64"
-)
+ids = xr.DataArray(
+    ids, dims=("lat", "lon"), coords={"lat": lats, "lon": lons}
+).astype("int64")
 ids = ids.where(accumulation > 0)
 accumulation = accumulation.where(accumulation > 0)
 

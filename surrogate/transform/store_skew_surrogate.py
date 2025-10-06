@@ -4,9 +4,9 @@ from transform.utils.store_dataset_skew import store_dataset_skew
 
 setup_dirs = [
     # pl.Path("../setup/landsurface/saves"),
-    pl.Path("../setup/river/saves"),
-    pl.Path("../setup/lake/saves"),
-    pl.Path("../setup/reservoir/saves"),
+    # pl.Path("../setup/river/saves"),
+    # pl.Path("../setup/lake/saves"),
+    # pl.Path("../setup/reservoir/saves"),
     pl.Path("../setup/routing/saves"),
 ]
 out_dir = pl.Path(".")

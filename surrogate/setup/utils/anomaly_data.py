@@ -11,7 +11,7 @@ def anomaly_data(
     input_dir: pl.Path,
     out_dir: pl.Path,
     dataset: str,
-    patterns: list[str] | None = None,
+    patterns: list[pl.Path] | None = None,
     verbose: int = 1,
 ) -> None:
 
@@ -34,7 +34,7 @@ def anomaly_data(
     for save_dataset_dir in save_dataset_dirs:
         dataset_dir = save_dataset_dir.relative_to(save_dir)
         if patterns is not None:
-            if not any(pattern in str(dataset_dir) for pattern in patterns):
+            if not any(str(p) in str(dataset_dir) for p in patterns):
                 continue
         if verbose > 0:
             print(f"dataset_dir: {dataset_dir}")

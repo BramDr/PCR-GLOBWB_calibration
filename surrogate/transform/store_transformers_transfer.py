@@ -13,7 +13,7 @@ transformer_types = ["standard"]
 save_model_dir = save_dir / model / "saves"
 out_model_dir = out_dir / model / "saves"
 
-setup_dir = pl.Path("../setup/transfer/transfer/saves")
+setup_dir = pl.Path("../setup/worldwide/transfer/saves")
 with warnings.catch_warnings():
     warnings.simplefilter("error")
     store_dataset_transformers(
@@ -25,7 +25,7 @@ with warnings.catch_warnings():
         force_output=True,
     )
 
-setup_dir = pl.Path("../setup/transfer/transfer/saves_artificial")
+setup_dir = pl.Path("../setup/worldwide/transfer/saves_artificial")
 with warnings.catch_warnings():
     store_dataset_transformers(
         setup_dir=setup_dir,

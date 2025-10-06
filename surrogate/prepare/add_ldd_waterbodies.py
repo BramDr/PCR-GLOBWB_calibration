@@ -28,8 +28,12 @@ ldd["waterbody_type"] = waterbody_type[cells["global_y"], cells["global_x"]]
 ldd["waterbody_id"] = waterbody_id[cells["global_y"], cells["global_x"]]
 ldd["waterbody_out"] = waterbody_out[cells["global_y"], cells["global_x"]]
 
-ldd["downstream_waterbody_id"] = ldd.loc[ldd["downstream"], "waterbody_id"].values
-ldd["waterbody_transfer"] = ldd["waterbody_id"] != ldd["downstream_waterbody_id"]
+ldd["downstream_waterbody_id"] = ldd.loc[
+    ldd["downstream"], "waterbody_id"
+].values
+ldd["waterbody_transfer"] = (
+    ldd["waterbody_id"] != ldd["downstream_waterbody_id"]
+)
 ldd["waterbody_outflow"] = (ldd["waterbody_id"] != 0) & (
     ldd["pit"] | ldd["waterbody_transfer"]
 )
@@ -39,7 +43,9 @@ out_map = out_map[["waterbody_id"]].reset_index()
 out_map = out_map.set_index("waterbody_id")
 out_map_add = pd.DataFrame({"index": -1}, index=[0])
 out_map = pd.concat([out_map, out_map_add])
-ldd["downstream_waterbody"] = out_map.loc[ldd["downstream_waterbody_id"]].values
+ldd["downstream_waterbody"] = out_map.loc[
+    ldd["downstream_waterbody_id"]
+].values
 
 ldd = ldd.astype(
     {

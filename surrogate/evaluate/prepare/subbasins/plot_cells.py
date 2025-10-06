@@ -26,16 +26,22 @@ for subset in subsets:
     cells_list.append(cells)
 cells = pd.concat(cells_list)
 
-ggplt = pn.ggplot(data=cells)
+ggplt = pn.ggplot()
 ggplt += pn.geom_tile(
-    mapping=pn.aes(x="lon", y="lat", fill="subset"), raster=True, alpha=0.25
+    data=cells,
+    mapping=pn.aes(x="lon", y="lat", fill="subset"),
+    raster=True,
+    alpha=0.5,
 )
-# ggplt += pn.geom_point(mapping=pn.aes(x='lon',
-#                                         y='lat'),
-#                        size=0.05)
+ggplt += pn.geom_point(
+    data=stations,
+    mapping=pn.aes(x="long", y="lat", color="subset"),
+    size=0.05,
+)
 ggplt += pn.scale_x_continuous(name="longitude (degrees east)")
 ggplt += pn.scale_y_continuous(name="latitude (degrees north)")
 ggplt += pn.scale_fill_discrete(name="subset")
+ggplt += pn.scale_color_discrete(name="subset")
 ggplt += pn.theme(
     panel_background=pn.element_blank(),
     panel_grid_major=pn.element_blank(),
@@ -44,4 +50,4 @@ ggplt += pn.theme(
 
 plot_out = out_dir / f"cells.pdf"
 plot_out.parent.mkdir(parents=True, exist_ok=True)
-ggplt.save(plot_out)
+ggplt.save(plot_out, dpi=300)

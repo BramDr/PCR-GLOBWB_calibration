@@ -1,9 +1,10 @@
 from utils.types.SURROGATE_TYPES import SURROGATE_TYPES
 from utils.predict.IPredicter import IPredicter
 from utils.run.SurrogateRunner import SurrogateRunner
+from utils.predict.ICombinedPredicter import ICombinedPredicter
 
 
-class SurrogatePredicter(IPredicter):
+class SurrogatePredicter(ICombinedPredicter):
 
     def __init__(
         self,

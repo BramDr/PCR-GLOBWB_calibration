@@ -14,15 +14,20 @@ class BatchModelDataPredicter(BatchModelPredicter):
         self,
         x_features: list[str],
         x_transformers: list[Transformer],
-        x_directory: pl.Path,
+        x: pl.Path | list[pl.Path],
         stations: list[str] | None = None,
+        recursive: bool = False,
         verbose: int = 0,
     ) -> None:
 
+        if isinstance(x, pl.Path):
+            x = [x]
+
         data_loader = DirectoryDataLoader(
-            directories=[x_directory],
+            directories=x,
             features=x_features,
             names=stations,
+            recursive=recursive,
         )
         tensor_loader = TensorDataLoader(
             data_loader=data_loader,

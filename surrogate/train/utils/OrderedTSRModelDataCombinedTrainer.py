@@ -26,19 +26,20 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
         landsurface_x_transformers: list[Transformer],
         routing_x_transformers: list[Transformer],
         ytrue_transformers: list[str],
-        train_transfer_x_directories: list[pl.Path],
-        train_landsurface_x_directories: list[pl.Path],
-        train_routing_x_directories: list[pl.Path],
-        train_ytrue_directories: list[pl.Path],
+        train_transfer_x_directory: list[pl.Path],
+        train_landsurface_x_directory: list[pl.Path],
+        train_routing_x_directory: list[pl.Path],
+        train_ytrue_directory: list[pl.Path],
         train_stations: list[str],
         train_detailss: dict[str, torch.Tensor],
-        validate_transfer_x_directories: list[pl.Path] | None = None,
-        validate_landsurface_x_directories: list[pl.Path] | None = None,
-        validate_routing_x_directories: list[pl.Path] | None = None,
-        validate_ytrue_directories: list[pl.Path] | None = None,
+        validate_transfer_x_directory: list[pl.Path] | None = None,
+        validate_landsurface_x_directory: list[pl.Path] | None = None,
+        validate_routing_x_directory: list[pl.Path] | None = None,
+        validate_ytrue_directory: list[pl.Path] | None = None,
         validate_stations: list[str] | None = None,
         validate_detailss: dict[str, torch.Tensor] | None = None,
         verbose: int = 0,
+        distributed: bool = False,
     ) -> None:
 
         train_slices = []
@@ -52,10 +53,11 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
             train_slices.append(max_slice)
 
         data_loader = DirectoryDataCombinedLoader(
-            directories=[train_transfer_x_directories],
+            directories=[train_transfer_x_directory],
             features=transfer_x_features,
             names=train_stations,
             shuffle=True,
+            recursive=False,
         )
         tensor_loader = TensorDataLoader(
             data_loader=data_loader,
@@ -65,10 +67,11 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
         train_transfer_x = tensor_loader
 
         data_loader = DirectoryDataCombinedLoader(
-            directories=[train_landsurface_x_directories],
+            directories=[train_landsurface_x_directory],
             features=landsurface_x_features,
             names=train_stations,
             shuffle=True,
+            recursive=False,
         )
         tensor_loader = TensorDataLoader(
             data_loader=data_loader,
@@ -78,10 +81,11 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
         train_landsurface_x = tensor_loader
 
         data_loader = DirectoryDataCombinedLoader(
-            directories=[train_routing_x_directories],
+            directories=[train_routing_x_directory],
             features=routing_x_features,
             names=train_stations,
             shuffle=True,
+            recursive=False,
         )
         tensor_loader = TensorDataLoader(
             data_loader=data_loader,
@@ -91,10 +95,11 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
         train_routing_x = tensor_loader
 
         data_loader = DirectoryDataCombinedLoader(
-            directories=[train_ytrue_directories],
+            directories=[train_ytrue_directory],
             features=ytrue_features,
             names=train_stations,
             shuffle=True,
+            recursive=False,
             samples_slices=train_slices,
         )
         tensor_loader = TensorDataLoader(
@@ -123,12 +128,13 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
                 validate_slices.append(max_slice)
 
         validate_transfer_x = None
-        if validate_transfer_x_directories is not None:
+        if validate_transfer_x_directory is not None:
             data_loader = DirectoryDataCombinedLoader(
-                directories=[validate_transfer_x_directories],
+                directories=[validate_transfer_x_directory],
                 features=transfer_x_features,
                 names=validate_stations,
                 shuffle=False,
+                recursive=False,
             )
             tensor_loader = TensorDataLoader(
                 data_loader=data_loader,
@@ -138,12 +144,13 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
             validate_transfer_x = tensor_loader
 
         validate_landsurface_x = None
-        if validate_landsurface_x_directories is not None:
+        if validate_landsurface_x_directory is not None:
             data_loader = DirectoryDataCombinedLoader(
-                directories=[validate_landsurface_x_directories],
+                directories=[validate_landsurface_x_directory],
                 features=landsurface_x_features,
                 names=validate_stations,
                 shuffle=False,
+                recursive=False,
             )
             tensor_loader = TensorDataLoader(
                 data_loader=data_loader,
@@ -153,12 +160,13 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
             validate_landsurface_x = tensor_loader
 
         validate_routing_x = None
-        if validate_routing_x_directories is not None:
+        if validate_routing_x_directory is not None:
             data_loader = DirectoryDataCombinedLoader(
-                directories=[validate_routing_x_directories],
+                directories=[validate_routing_x_directory],
                 features=routing_x_features,
                 names=validate_stations,
                 shuffle=False,
+                recursive=False,
             )
             tensor_loader = TensorDataLoader(
                 data_loader=data_loader,
@@ -168,12 +176,13 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
             validate_routing_x = tensor_loader
 
         validate_ytrue = None
-        if validate_ytrue_directories is not None:
+        if validate_ytrue_directory is not None:
             data_loader = DirectoryDataCombinedLoader(
-                directories=[validate_ytrue_directories],
+                directories=[validate_ytrue_directory],
                 features=ytrue_features,
                 names=validate_stations,
                 shuffle=False,
+                recursive=False,
                 samples_slices=validate_slices,
             )
             tensor_loader = TensorDataLoader(
@@ -203,4 +212,5 @@ class OrderedTSRModelDataCombinedTrainer(OrderedTSRModelTrainer):
             validate_ytrue=validate_ytrue,
             validate_detailss=validate_detailss,
             verbose=verbose,
+            distributed=distributed,
         )

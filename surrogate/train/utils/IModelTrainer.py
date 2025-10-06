@@ -7,6 +7,7 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import torch.optim.lr_scheduler as lr_scheduler
+import torch.distributed as dist
 
 from nn.IModel import IModel
 from utils.train.ITrainer import ITrainer
@@ -77,7 +78,7 @@ class IModelTrainer(abc.ABC):
     ):
         for index in range(length):
             if (verbose > 1) and (length > 1):
-                print(f"training data {index} out of {length}")
+                print(f"Iterable data {index} out of {length}")
 
             ptime = time.perf_counter()
 
@@ -93,7 +94,7 @@ class IModelTrainer(abc.ABC):
 
             ptime = time.perf_counter() - ptime
             if verbose > 1:
-                print(f"Data preparation took {ptime:.2f} seconds")
+                print(f"Preparation took {ptime:.2f} seconds")
 
             ptime = time.perf_counter()
 
@@ -110,7 +111,7 @@ class IModelTrainer(abc.ABC):
 
             ptime = time.perf_counter() - ptime
             if verbose > 1:
-                print(f"Trainer run took {ptime:.2f} seconds")
+                print(f"Running took {ptime:.2f} seconds")
 
     def _run_training(
         self,
@@ -164,17 +165,98 @@ class IModelTrainer(abc.ABC):
             if verbose > 1:
                 print(f"Validation took {ptime:.2f} seconds")
 
+    def _register_loss(
+        self,
+    ) -> tuple[float, float, float | None]:
+
+        train_loss = torch.stack(self.train_losses).mean().item()
+        loss = train_loss
+
+        validate_loss = None
+        if len(self.validate_losses) > 0:
+            validate_loss = torch.stack(self.validate_losses).mean().item()
+            loss = validate_loss
+
+        if loss < self.best_loss:
+            self.best_loss = loss
+            self.best_model = copy.deepcopy(self.model)
+
+        return loss, train_loss, validate_loss
+
+    def _register_loss_distributed(
+        self,
+    ) -> tuple[float, float, float | None]:
+
+        train_loss_sum = torch.stack(self.train_losses).sum()
+        train_loss_count = torch.tensor(len(self.train_losses))
+        validate_loss_sum = torch.tensor(0.0)
+        validate_loss_count = torch.tensor(0)
+        if len(self.validate_losses) > 0:
+            validate_loss_sum = torch.stack(self.validate_losses).sum()
+            validate_loss_count = torch.tensor(len(self.validate_losses))
+
+        train_loss_sum = train_loss_sum.to(dist.get_rank())
+        train_loss_count = train_loss_count.to(dist.get_rank())
+        validate_loss_sum = validate_loss_sum.to(dist.get_rank())
+        validate_loss_count = validate_loss_count.to(dist.get_rank())
+
+        dist.all_reduce(train_loss_sum)
+        dist.all_reduce(train_loss_count)
+        dist.all_reduce(validate_loss_sum)
+        dist.all_reduce(validate_loss_count)
+
+        train_loss = (train_loss_sum / train_loss_count).item()
+        loss = train_loss
+
+        validate_loss = None
+        if validate_loss_count > 0:
+            validate_loss = (validate_loss_sum / validate_loss_count).item()
+            loss = validate_loss
+
+        if loss < self.best_loss:
+            self.best_loss = loss
+            self.best_model = copy.deepcopy(self.model)
+
+        return loss, train_loss, validate_loss
+
+    def _report(
+        self,
+        epoch: int,
+        train_loss: float,
+        validate_loss: float | None,
+        loss: float,
+        verbose: int = 0,
+    ) -> None:
+        # Report
+        if verbose > 0:
+            reporting = f"epoch: {epoch}, train loss: {train_loss:.2e}"
+            if validate_loss is not None:
+                reporting += f", validate loss: {validate_loss:.2e}"
+            reporting += f", loss: {self.best_loss:.2e}"
+            if self.scheduler is not None:
+                reporting += f", learn rate: {self.scheduler.get_last_lr()[0]:.2e}"
+            if self.best_loss == loss:
+                reporting += " *checkpoint*"
+            print(reporting, flush=True)
+
     def run(
         self,
         nepochs: int,
-        train_loader_kwargs: dict[str, torch.Tensor] = {},
-        validate_loader_kwargs: dict[str, torch.Tensor] = {},
+        train_loader_kwargs: (
+            dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]]
+        ) = {},
+        validate_loader_kwargs: (
+            dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]]
+        ) = {},
         verbose: int = 0,
+        distributed: bool = False,
         **kwargs,
     ) -> None:
 
         self.initialize()
         kwargs = self.make_iterable(**kwargs)
+        train_loader_kwargs = self.make_iterable(**train_loader_kwargs)
+        validate_loader_kwargs = self.make_iterable(**validate_loader_kwargs)
         train_kwargs = {
             k.replace("train_", ""): v
             for k, v in kwargs.items()
@@ -206,34 +288,22 @@ class IModelTrainer(abc.ABC):
                 )
 
             # Register
-            train_loss = torch.stack(self.train_losses).mean().item()
-            loss = train_loss
+            if not distributed:
+                loss, train_loss, validate_loss = self._register_loss()
+            else:
+                loss, train_loss, validate_loss = self._register_loss_distributed()
 
-            validate_loss = None
-            if len(self.validate_losses) > 0:
-                validate_loss = torch.stack(self.validate_losses).mean().item()
-                loss = validate_loss
-
-            if loss < self.best_loss:
-                self.best_loss = loss
-                self.best_model = copy.deepcopy(self.model)
+            # Report
+            self._report(
+                epoch=epoch,
+                train_loss=train_loss,
+                validate_loss=validate_loss,
+                loss=loss,
+                verbose=verbose,
+            )
 
             self.train_losses = []
             self.validate_losses = []
-
-            # Report
-            if verbose > 0:
-                reporting = f"epoch: {epoch}, train loss: {train_loss:.2e}"
-                if validate_loss is not None:
-                    reporting += f", validate loss: {validate_loss:.2e}"
-                reporting += f", loss: {self.best_loss:.2e}"
-                if self.scheduler is not None:
-                    reporting += (
-                        f", learn rate: {self.scheduler.get_last_lr()[0]:.2e}"
-                    )
-                if self.best_loss == loss:
-                    reporting += " *checkpoint*"
-                print(reporting)
 
             # Scheduler
             if self.scheduler is not None:

@@ -21,7 +21,9 @@ train_train_nsamples = train_nsamples - train_validate_nsamples
 
 subset_cells = cells.sample(n=subset_nsamples, random_state=seed, axis=0)
 
-train_cells = subset_cells.sample(n=train_train_nsamples, random_state=seed, axis=0)
+train_cells = subset_cells.sample(
+    n=train_train_nsamples, random_state=seed, axis=0
+)
 subset_cells = subset_cells.drop(train_cells.index, axis=0)
 train_cells = train_cells.sort_index()
 

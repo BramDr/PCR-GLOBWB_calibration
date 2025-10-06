@@ -16,7 +16,7 @@ out_dir = pl.Path("saves")
 start = dt.date(2000, 1, 1)
 end = dt.date(2010, 12, 31)
 temporal_fractions = {"train": 1, "validate": 1, "test": 1}
-function = "lin_lin"
+function = "lin_ilin"
 
 calibration_inputs = ["routing_mannings_n_agg"]
 calibration_outputs = [

@@ -16,7 +16,9 @@ def compare_dataset_timeseries(
 
     ggplts = []
 
-    features = [f.name.replace("_ts.csv", "") for f in save_dir.rglob("*_ts.csv")]
+    features = [
+        f.name.replace("_ts.csv", "") for f in save_dir.rglob("*_ts.csv")
+    ]
     features = sorted(features)
 
     feature = features[0]

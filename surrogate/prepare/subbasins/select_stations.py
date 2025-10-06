@@ -6,14 +6,14 @@ save_dir = pl.Path("saves")
 out_dir = pl.Path("saves")
 seed = 19920223
 
-base_fraction = 1 / 8
+base_fraction = 1 / 16
 test_fraction = 1 / 3
 validate_fraction = 1 / 4
 
 stations_file = save_dir / "all_stations.parquet"
 stations = pd.read_parquet(stations_file)
 
-stations = stations.loc[stations["area"] > 2500]
+stations = stations.loc[stations["area"] > 5000]
 print(f"stations.index.size: {stations.index.size}")
 
 stations = stations.loc[stations["area"] < 200000]
@@ -35,24 +35,16 @@ train_stations = subset_stations.sample(
 )
 subset_stations = subset_stations.drop(train_stations.index, axis=0)
 train_stations = train_stations.sort_values(by="area")
-train_stations = train_stations.iloc[[0, -1]]
-train_stations = train_stations.sort_index()
 
 validate_stations = subset_stations.sample(
     n=train_validate_nsamples, random_state=seed, axis=0
 )
 subset_stations = subset_stations.drop(validate_stations.index, axis=0)
 validate_stations = validate_stations.sort_values(by="area")
-validate_stations = validate_stations.iloc[[0, -1]]
-validate_stations = validate_stations.sort_index()
 
-test_stations = subset_stations.sample(
-    n=test_nsamples, random_state=seed, axis=0
-)
+test_stations = subset_stations.sample(n=test_nsamples, random_state=seed, axis=0)
 subset_stations = subset_stations.drop(test_stations.index, axis=0)
 test_stations = test_stations.sort_values(by="area")
-test_stations = test_stations.iloc[[0, -1]]
-test_stations = test_stations.sort_index()
 
 print(
     "samples {}: train {}, validate {} and test {}".format(

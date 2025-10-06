@@ -36,7 +36,9 @@ for data_dataset_dir in data_dataset_dirs:
         )
         area = data.array[..., 0]
 
-        data = AMData().load(directories=[data_dataset_dir], features=[feature])
+        data = AMData().load(
+            directories=[data_dataset_dir], features=[feature]
+        )
         array = data.array[..., 0]
         meta = data.meta
 

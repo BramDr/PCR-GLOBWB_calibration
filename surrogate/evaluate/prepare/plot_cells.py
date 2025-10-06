@@ -10,7 +10,9 @@ cells_file = prepare_dir / "cells.parquet"
 cells = pd.read_parquet(cells_file)
 
 ggplt = pn.ggplot(data=cells)
-ggplt += pn.geom_tile(mapping=pn.aes(x="lon", y="lat", fill="domain"), raster=True)
+ggplt += pn.geom_tile(
+    mapping=pn.aes(x="lon", y="lat", fill="domain"), raster=True
+)
 ggplt += pn.scale_x_continuous(name="longitude (degrees east)")
 ggplt += pn.scale_y_continuous(name="latitude (degrees north)")
 ggplt += pn.scale_fill_discrete(name="domain")

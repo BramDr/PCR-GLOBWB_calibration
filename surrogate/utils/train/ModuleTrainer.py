@@ -4,8 +4,6 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 
-# import torchviz as tv
-
 from utils.run.ModuleRunner import ModuleRunner
 from utils.train.ITrainer import ITrainer
 
@@ -30,22 +28,27 @@ class ModuleTrainer(ITrainer):
         self.runner.register_run_hook(self.train)
 
         self.optimize = True
+        self.device = None
+        if optimizer is not None:
+            self.device = optimizer.param_groups[0]["params"][0].device
 
-        self.loss = None
         self.ytrue = None
 
-    def train(self, y: torch.Tensor, **kwargs) -> None:
+    def train(
+        self,
+        y: torch.Tensor,
+        **kwargs,
+    ) -> None:
+
+        if self.device is None:
+            self.ytrue = self.ytrue.to(y.device, non_blocking=True)
+
         # Loss
         loss = self.loss_fn(y, self.ytrue)
 
         # Optimize
         if self.optimizer is not None:
             self.optimizer.zero_grad(set_to_none=True)
-            # graph_file = pl.Path("loss_graph.pdf")
-            # if graph_file.exists():
-            #     graph_file.unlink()
-            # graph = tv.make_dot(loss)
-            # graph.render(graph_file.stem, format="pdf", cleanup=True)
             loss.backward(retain_graph=self.retain_graph)
             if self.optimize:
                 self.optimizer.step()
@@ -62,6 +65,6 @@ class ModuleTrainer(ITrainer):
         loader_kwargs: dict[str, torch.Tensor],
         **kwargs,
     ) -> None:
-        # Initialize
-        self.loss = None
         self.ytrue = ytrue
+        if self.device is not None:
+            self.ytrue = self.ytrue.to(self.device, non_blocking=True)

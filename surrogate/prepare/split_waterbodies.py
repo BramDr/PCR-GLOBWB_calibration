@@ -36,8 +36,12 @@ north = round(north)
 east = round(west + cellSize * nrCols)
 south = round(north - cellSize * nrRows)
 
-lons = np.linspace(start=west + cellSize / 2, stop=east - cellSize / 2, num=nrCols)
-lats = np.linspace(start=north - cellSize / 2, stop=south + cellSize / 2, num=nrRows)
+lons = np.linspace(
+    start=west + cellSize / 2, stop=east - cellSize / 2, num=nrCols
+)
+lats = np.linspace(
+    start=north - cellSize / 2, stop=south + cellSize / 2, num=nrRows
+)
 
 input_domain_dir = input_dir / "domains"
 domain_mask_files = input_domain_dir.glob("mask_*.map")

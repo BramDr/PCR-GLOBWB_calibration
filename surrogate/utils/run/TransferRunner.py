@@ -122,7 +122,7 @@ class TransferRunner(ICombinedRunner):
                     dataset="input",
                     **self.loader_kwargs,
                 )
-                ttensor[..., tindex] = ftensor[None, ..., 0]
+                ttensor[..., [tindex]] = ftensor[None, ...]
 
             kwargs[key] = ttensor
 

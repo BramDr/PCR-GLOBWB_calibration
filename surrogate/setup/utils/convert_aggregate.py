@@ -85,7 +85,6 @@ def aggregate_array(
             ids != 0, pcr.areamaximum(array_map, ids), array_map
         )
     elif aggregate == "count":
-        print("convert_aggregate: count")
         array_map = pcr.ifthenelse(
             ids != 0, pcr.areatotal(pcr.scalar(pcr.defined(array_map)), ids), 0
         )

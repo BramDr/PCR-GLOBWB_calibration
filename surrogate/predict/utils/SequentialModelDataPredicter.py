@@ -20,6 +20,7 @@ class SequentialModelDataPredicter(SequentialModelPredicter):
         stations: list[str] | None = None,
         hidden: torch.Tensor | None = None,
         cell: torch.Tensor | None = None,
+        recusive: bool = True,
         verbose: int = 0,
     ) -> None:
 
@@ -27,6 +28,7 @@ class SequentialModelDataPredicter(SequentialModelPredicter):
             directories=[x_directory],
             features=x_features,
             names=stations,
+            recusive=recusive,
         )
         tensor_loader = TensorDataLoader(
             data_loader=data_loader,

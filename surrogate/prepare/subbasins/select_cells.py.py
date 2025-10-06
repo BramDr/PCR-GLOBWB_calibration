@@ -31,10 +31,8 @@ for subset in subsets:
 
     subset_cells = []
 
-    # station = 1391
     station = subset_stations.index[0]
     for station in subset_stations.index:
-        print(f"station: {station}")
 
         cell_id = subset_stations.at[station, "corrected_id"]
         catchment = ldd.at[cell_id, "catchment"]
@@ -56,6 +54,8 @@ for subset in subsets:
     subset_cells = pd.concat(subset_cells)
     subset_cells["subset"] = subset
     subset_cells = subset_cells.sort_index()
+
+    print("cells size:", subset_cells.index.size)
 
     subset_cells = subset_cells.astype(
         {"subset": "category", "station": "category", "order": "int32"}

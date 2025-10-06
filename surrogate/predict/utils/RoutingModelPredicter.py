@@ -20,16 +20,9 @@ from utils.predict.ModulePredicter import ModulePredicter
 from utils.predict.SequencePredicter import SequencePredicter
 from utils.predict.BatchPredicter import BatchPredicter
 from predict.utils.IModelPredicter import IModelPredicter
-
-derive_features = {
-    "input": {
-        "influx": ["upstream_discharge_flux", "runoff_flux"],
-        "outflux": ["surface_abstraction_flux"],
-    },
-    "output": {"influx": [], "outflux": []},
-    "storage": "surface_storage_flux",
-    "derive": "discharge_flux",
-}
+from predict.utils.PredictFeatures import (
+    derive_features,
+)
 
 
 class RoutingModelPredicter(IModelPredicter):

@@ -1,10 +1,6 @@
-import pathlib as pl
-
 import torch
 import torch.nn as nn
 import torch.optim as optim
-
-# import torchviz as tv
 
 from utils.train.ITrainer import ITrainer
 from utils.run.OrderRunner import OrderRunner
@@ -32,32 +28,33 @@ class OrderTrainer(ITrainer):
         self.runner.register_run_hook(self.train)
 
         self.optimize = True
+        self.device = None
+        if optimizer is not None:
+            self.device = optimizer.param_groups[0]["params"][0].device
 
-        self.loss = None
         self.ytrue = None
         self.orders = None
 
     def train(self, **kwargs) -> None:
 
+        y = kwargs[self.train_feature]
+        if self.device is None:
+            self.ytrue = self.ytrue.to(y.device, non_blocking=True)
+
+        # Select
         max_order = torch.max(self.orders)
         max_selection = self.orders == max_order
         max_index = torch.nonzero(max_selection)[0]
         assert len(max_index) == 1, "There should be exactly one max order."
         max_index = max_index.item()
+        y = y[..., [max_index], :]
 
         # Loss
-        y = kwargs[self.train_feature]
-        y = y[..., [max_index], :]
         loss = self.loss_fn(y, self.ytrue)
 
         # Optimize
         if self.optimizer is not None:
             self.optimizer.zero_grad(set_to_none=True)
-            # graph_file = pl.Path("loss_graph.dot")
-            # if graph_file.exists():
-            #     graph_file.unlink()
-            # graph = tv.make_dot(loss)
-            # graph.render(graph_file)
             loss.backward(retain_graph=self.retain_graph)
             if self.optimize:
                 self.optimizer.step()
@@ -74,7 +71,7 @@ class OrderTrainer(ITrainer):
         loader_kwargs: dict[str, torch.Tensor],
         **kwargs,
     ) -> None:
-        # Initialize
-        self.loss = None
-        self.ytrue = ytrue.cuda(non_blocking=True)
         self.orders = loader_kwargs["orders"]
+        self.ytrue = ytrue
+        if self.device is not None:
+            self.ytrue = self.ytrue.to(self.device, non_blocking=True)

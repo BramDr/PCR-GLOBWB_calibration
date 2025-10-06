@@ -100,18 +100,14 @@ def save_dataset_spatial_names(
                     # Map waterbody output over waterbody area
                     out_ldd = subset_ldd.loc[meta["samples"]]
                     out_ldd = out_ldd.loc[subset_ldd["waterbody_out"]]
-                    for out_index, waterbody_id in out_ldd[
-                        "waterbody_id"
-                    ].items():
+                    for out_index, waterbody_id in out_ldd["waterbody_id"].items():
                         if out_index not in meta["samples"]:
                             continue
                         out_sel = meta["samples"] == out_index
                         waterbody_ldd = subset_ldd.loc[
                             subset_ldd["waterbody_id"] == waterbody_id
                         ]
-                        waterbody_sel = np.isin(
-                            meta["samples"], waterbody_ldd.index
-                        )
+                        waterbody_sel = np.isin(meta["samples"], waterbody_ldd.index)
                         array[:, waterbody_sel] = array[:, out_sel]
 
                 if spinup is not None:
@@ -126,9 +122,7 @@ def save_dataset_spatial_names(
                 plot_df = pd.DataFrame(plot_df)
                 plot_df["name"] = name
 
-                assert (
-                    not plot_df.isna().values.any()
-                ), "plot_df has NaN values"
+                assert not plot_df.isna().values.any(), "plot_df has NaN values"
 
                 plot_dfs[name] = plot_df
 

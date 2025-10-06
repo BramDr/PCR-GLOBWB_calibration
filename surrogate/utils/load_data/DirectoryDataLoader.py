@@ -18,10 +18,15 @@ class DirectoryDataLoader(IDataLoader):
         samples_slices: Sequence[slice] | None = None,
         seed: int = 19920223,
     ):
-        if names is None:
-            names = [None]
+        nnames = 1
+        if names is not None:
+            nnames = len(names)
+        nsamples_slices = 1
+        if samples_slices is not None:
+            nsamples_slices = len(samples_slices)
+
         super().__init__(
-            data_source=range(len(directories) * len(names)),
+            data_source=range(len(directories) * nnames * nsamples_slices),
             shuffle=shuffle,
             seed=seed,
         )
@@ -32,20 +37,16 @@ class DirectoryDataLoader(IDataLoader):
         self.samples_slices = samples_slices
 
     def _next_item(self, index: int) -> AMData:
-        directory_index = index // len(self.names)
-        name_index = index % len(self.names)
-
-        directory = self.directories[directory_index]
 
         name = None
         if self.names is not None:
-            name = self.names[name_index]
+            name = self.names[index]
         samples_slice = None
         if self.samples_slices is not None:
-            samples_slice = self.samples_slices[name_index]
+            samples_slice = self.samples_slices[index]
 
         data = AMData().load(
-            directories=[directory],
+            directories=self.directories,
             features=self.features,
             name=name,
             recursive=self.recursive,

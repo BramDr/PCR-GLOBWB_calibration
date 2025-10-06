@@ -95,23 +95,17 @@ class AMData:
 
         if direction == "sample":
             array = np.concatenate(arrays, axis=-2)
-            metas[0]["samples"] = np.concatenate(
-                [meta["samples"] for meta in metas]
-            )
+            metas[0]["samples"] = np.concatenate([meta["samples"] for meta in metas])
             return metas[0], array
 
         elif direction == "date":
             array = np.concatenate(arrays, axis=0)
-            metas[0]["dates"] = np.concatenate(
-                [meta["dates"] for meta in metas]
-            )
+            metas[0]["dates"] = np.concatenate([meta["dates"] for meta in metas])
             return metas[0], array
 
         elif direction == "feature":
             array = np.concatenate(arrays, axis=-1)
-            metas[0]["features"] = np.concatenate(
-                [meta["features"] for meta in metas]
-            )
+            metas[0]["features"] = np.concatenate([meta["features"] for meta in metas])
             return metas[0], array
 
         else:
@@ -263,9 +257,7 @@ class AMData:
 
         return meta
 
-    def _load_array(
-        self, array_file: pl.Path, name: str | None = None
-    ) -> np.ndarray:
+    def _load_array(self, array_file: pl.Path, name: str | None = None) -> np.ndarray:
 
         if array_file.suffix == ".npy":
             if name is not None:
@@ -281,9 +273,7 @@ class AMData:
 
         return array.astype(np.float32)
 
-    def _check_meta_validity(
-        self, array: np.ndarray, meta: np.ndarray
-    ) -> None:
+    def _check_meta_validity(self, array: np.ndarray, meta: np.ndarray) -> None:
 
         # Check samples
         if "samples" not in meta.keys():
@@ -313,25 +303,19 @@ class AMData:
             if len(meta["original_lons"]) != array.shape[-2]:
                 print(meta["original_lons"])
                 print(len(meta["original_lons"]), array.shape)
-                raise ValueError(
-                    "original_lons and array lons length should be equal"
-                )
+                raise ValueError("original_lons and array lons length should be equal")
         if "original_lats" in meta.keys():
             if len(meta["original_lats"]) != array.shape[-2]:
                 print(meta["original_lats"])
                 print(len(meta["original_lats"]), array.shape)
-                raise ValueError(
-                    "original_lats and array lats length should be equal"
-                )
+                raise ValueError("original_lats and array lats length should be equal")
 
         if "features" not in meta.keys():
             raise ValueError("features must be in meta")
         if len(meta["features"]) != array.shape[-1]:
             print(meta["features"])
             print(len(meta["features"]), array.shape)
-            raise ValueError(
-                "features length and array features should be equal"
-            )
+            raise ValueError("features length and array features should be equal")
 
         if len(array.shape) > 2:
             # Check dates
@@ -421,8 +405,6 @@ class AMData:
         meta_file: pl.Path,
         array_file: pl.Path,
         name: str | None = None,
-        dates_slice: slice | None = None,
-        samples_slice: slice | None = None,
         verbose: int = 1,
     ) -> tuple[dict, np.ndarray]:
 
@@ -431,12 +413,6 @@ class AMData:
 
         meta, array = self._modify_array_meta(
             array=array, meta=meta, features=[feature]
-        )
-        meta, array = self._subset_array_meta(
-            array=array,
-            meta=meta,
-            samples_slice=samples_slice,
-            dates_slice=dates_slice,
         )
 
         if verbose > 0:
@@ -449,8 +425,6 @@ class AMData:
         feature: str,
         directory: pl.Path,
         name: str | None = None,
-        dates_slice: slice | None = None,
-        samples_slice: slice | None = None,
         recursive: bool = True,
         verbose: int = 1,
     ) -> tuple[dict, np.ndarray]:
@@ -480,8 +454,6 @@ class AMData:
                 array_file=array_file,
                 feature=feature,
                 name=name,
-                dates_slice=dates_slice,
-                samples_slice=samples_slice,
                 verbose=verbose - 1,
             )
             metas.append(meta)
@@ -492,9 +464,7 @@ class AMData:
                 f"no files found for feature {feature} in {directory}"
             )
 
-        meta, array = AMData.concatenate(
-            direction="sample", metas=metas, arrays=arrays
-        )
+        meta, array = AMData.concatenate(direction="sample", metas=metas, arrays=arrays)
         if len(metas) > 1 or len(arrays) > 1:
             meta, array = AMData.sort(meta=meta, array=array)
 
@@ -521,24 +491,25 @@ class AMData:
                 feature=feature,
                 directory=directory,
                 name=name,
-                dates_slice=dates_slice,
-                samples_slice=samples_slice,
                 recursive=recursive,
                 verbose=verbose - 1,
             )
             metas.append(meta)
             arrays.append(array)
 
-        meta, array = AMData.concatenate(
-            direction="sample", metas=metas, arrays=arrays
-        )
+        meta, array = AMData.concatenate(direction="sample", metas=metas, arrays=arrays)
         if len(metas) > 1 or len(arrays) > 1:
             meta, array = AMData.sort(meta=meta, array=array)
 
+        meta, array = self._subset_array_meta(
+            array=array,
+            meta=meta,
+            samples_slice=samples_slice,
+            dates_slice=dates_slice,
+        )
+
         if verbose > 0:
-            print(
-                f"loaded feature ({len(directories)} directories): {array.shape}"
-            )
+            print(f"loaded feature ({len(directories)} directories): {array.shape}")
 
         return meta, array
 
@@ -594,13 +565,9 @@ class AMData:
 
         combined_features = []
         for directory in directories:
-            features = [
-                f.stem for f in directory.rglob(f"{combined_pattern}*.npz")
-            ]
+            features = [f.stem for f in directory.rglob(f"{combined_pattern}*.npz")]
             combined_features += features
-            features = [
-                f.stem for f in directory.rglob(f"{combined_pattern}*.npy")
-            ]
+            features = [f.stem for f in directory.rglob(f"{combined_pattern}*.npy")]
             combined_features += features
         combined_features = sorted(set(combined_features))
 
@@ -658,9 +625,7 @@ class AMData:
                     with open(meta_out.resolve(), "r") as file:
                         existing = json.load(file)
                 else:
-                    raise ValueError(
-                        f"File type {meta_out.suffix} not supported"
-                    )
+                    raise ValueError(f"File type {meta_out.suffix} not supported")
                 if name not in existing.keys():
                     existing[name] = meta[name]
                 else:

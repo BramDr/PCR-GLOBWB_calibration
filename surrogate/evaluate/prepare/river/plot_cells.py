@@ -10,7 +10,9 @@ cells_file = prepare_dir / "cells.parquet"
 cells = pd.read_parquet(cells_file)
 
 ggplt = pn.ggplot(data=cells)
-ggplt += pn.geom_point(mapping=pn.aes(x="lon", y="lat", color="subset"), size=0.05)
+ggplt += pn.geom_point(
+    mapping=pn.aes(x="lon", y="lat", color="subset"), size=0.05
+)
 ggplt += pn.scale_x_continuous(name="longitude (degrees east)")
 ggplt += pn.scale_y_continuous(name="latitude (degrees north)")
 ggplt += pn.scale_fill_discrete(name="subset")

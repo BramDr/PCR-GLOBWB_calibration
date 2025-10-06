@@ -236,6 +236,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         validate_ytrue: torch.Tensor | Iterable[torch.Tensor] | None = None,
         validate_detailss: dict[str, Iterable[torch.Tensor]] | None = None,
         verbose: int = 0,
+        distributed: bool = False,
     ) -> None:
 
         required_details = [
@@ -248,7 +249,6 @@ class OrderedTSRModelTrainer(IModelTrainer):
 
         return super().run(
             nepochs=nepochs,
-            verbose=verbose,
             train_transfer_x=train_transfer_x,
             train_transfee_landsurface_x=train_landsurface_x,
             train_transfee_routing_x=train_routing_x,
@@ -265,4 +265,6 @@ class OrderedTSRModelTrainer(IModelTrainer):
                 for k in required_details
                 if validate_detailss is not None
             },
+            verbose=verbose,
+            distributed=distributed,
         )

@@ -8,6 +8,8 @@ out_dir = pl.Path("saves")
 stations_file = prepare_dir / "stations.parquet"
 stations = pd.read_parquet(stations_file)
 
+stations.groupby("subset").size()
+
 subsets = stations["subset"].unique()
 subsets = sorted(subsets)
 
@@ -25,14 +27,13 @@ for subset in subsets:
     cells_list.append(cells)
 cells = pd.concat(cells_list)
 
-cells.groupby("subset").agg({"station": "nunique"})
 cells.groupby("subset").size()
+
+cells.groupby("subset").agg({"station": "nunique"})
 
 cell_size = cells.groupby(["subset", "station"]).agg({"order": "count"})
 cell_size = cell_size.sort_values(by=["subset", "order"])
-
 for subset in cell_size.index.get_level_values("subset").unique():
     print(f"subset: {subset}")
     print(cell_size.loc[subset].iloc[[0, -1]])
-
 cell_size.groupby("subset").agg({"order": ["mean", "std", "min", "max"]})

@@ -43,7 +43,9 @@ def store_dataset_transformers(
             if verbose > 0:
                 print(f"feature: {feature}")
 
-            data = AMData().load(directories=[setup_dataset_dir], features=[feature])
+            data = AMData().load(
+                directories=[setup_dataset_dir], features=[feature]
+            )
             array = data.array.flatten()
 
             # transformer_type = transformer_types[0]
@@ -53,7 +55,9 @@ def store_dataset_transformers(
 
                 out_transformer_dir = out_dataset_dir / transformer_type
 
-                transform_out = out_transformer_dir / f"{feature}_transformer.pkl"
+                transform_out = (
+                    out_transformer_dir / f"{feature}_transformer.pkl"
+                )
                 if transform_out.exists() and not force_output:
                     print(f"transform_out exists: {transform_out}")
                     continue
@@ -79,9 +83,9 @@ def store_dataset_transformers(
                     elif "log2" in transformer_type:
                         base = 2
 
-                do_adjust = skew.loc[skew["feature"] == feature, "improvement"].values[
-                    0
-                ]
+                do_adjust = skew.loc[
+                    skew["feature"] == feature, "improvement"
+                ].values[0]
                 if do_adjust:
                     transformer = SuperStandardTransformer(
                         exponent=exponent, log=log, base=base

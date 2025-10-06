@@ -141,7 +141,9 @@ class SuperStandardTransformer(Transformer):
         self.total_min = None
         self.subtransformer = None
 
-    def fit(self, data: Union[np.ndarray, torch.Tensor]) -> SuperStandardTransformer:
+    def fit(
+        self, data: Union[np.ndarray, torch.Tensor]
+    ) -> SuperStandardTransformer:
 
         # Catch overflow errors (due to large data values)
         # These large values can explode in the exponential functions
@@ -171,7 +173,9 @@ class SuperStandardTransformer(Transformer):
                 except RuntimeWarning as e:
                     if factor_exponent == 9:
                         raise e
-                    print(f"{e}, increasing factor to {10**-(factor_exponent + 1)}")
+                    print(
+                        f"{e}, increasing factor to {10**-(factor_exponent + 1)}"
+                    )
 
         self.state = {
             "subtransformer": self.subtransformer,
@@ -184,7 +188,11 @@ class SuperStandardTransformer(Transformer):
     def _transform(
         self, data: Union[np.ndarray, torch.Tensor]
     ) -> Union[np.ndarray, torch.Tensor]:
-        if self.total_min is None or self.subtransformer is None or self.factor is None:
+        if (
+            self.total_min is None
+            or self.subtransformer is None
+            or self.factor is None
+        ):
             raise ValueError("Transformer not fitted")
 
         data = data * self.factor
@@ -205,7 +213,11 @@ class SuperStandardTransformer(Transformer):
     def detransform(
         self, data: Union[np.ndarray, torch.Tensor]
     ) -> Union[np.ndarray, torch.Tensor]:
-        if self.total_min is None or self.subtransformer is None or self.factor is None:
+        if (
+            self.total_min is None
+            or self.subtransformer is None
+            or self.factor is None
+        ):
             raise ValueError("Transformer not fitted")
 
         output = self.subtransformer.detransform(data=data)

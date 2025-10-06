@@ -41,7 +41,11 @@ class SequentialModelPredicter(IModelPredicter):
         )
 
     def build_predicter(
-        self, model: IModel, sample_size: int, sequence_size: int, gpu: int = 0
+        self,
+        model: IModel,
+        sample_size: int,
+        sequence_size: int,
+        gpu: int = 0,
     ) -> SequencePredicter:
 
         model_runner = ModuleRunner(model=model)

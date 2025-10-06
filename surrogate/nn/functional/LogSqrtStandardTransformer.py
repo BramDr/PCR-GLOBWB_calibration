@@ -40,7 +40,9 @@ class LogSqrtStandardTransformer(Transformer):
         self.np_pow_fn = np_pow_fn
         self.torch_pow_fn = torch_pow_fn
 
-    def fit(self, data: Union[np.ndarray, torch.Tensor]) -> LogSqrtStandardTransformer:
+    def fit(
+        self, data: Union[np.ndarray, torch.Tensor]
+    ) -> LogSqrtStandardTransformer:
 
         data = np.array(data)
 

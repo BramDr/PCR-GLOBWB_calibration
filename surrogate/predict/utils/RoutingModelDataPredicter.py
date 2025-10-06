@@ -20,6 +20,7 @@ class RoutingModelDataPredicter(RoutingModelPredicter):
         hidden: torch.Tensor | None = None,
         cell: torch.Tensor | None = None,
         stations: list[str] | None = None,
+        recusive: bool = False,
         verbose: int = 0,
     ) -> None:
 
@@ -27,6 +28,7 @@ class RoutingModelDataPredicter(RoutingModelPredicter):
             directories=[x_directory],
             features=x_features,
             names=stations,
+            recursive=recusive,
         )
         tensor_loader = TensorDataLoader(
             data_loader=data_loader,

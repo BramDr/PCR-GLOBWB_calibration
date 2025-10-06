@@ -380,11 +380,11 @@ class SurrogateRunner(ICombinedRunner):
                     # Only overwrite features if there is no waterbody
                     selection = waterbody_ids == 0
                     ttensor_river = ttensor[..., selection, :]
-                    ttensor_river[..., tindex_flux] = ftensor_flux[
-                        ..., selection, 0
+                    ttensor_river[..., [tindex_flux]] = ftensor_flux[
+                        ..., selection, :
                     ]
-                    ttensor_river[..., tindex_mean] = ftensor_mean[
-                        ..., selection, 0
+                    ttensor_river[..., [tindex_mean]] = ftensor_mean[
+                        ..., selection, :
                     ]
                     ttensor[..., selection, :] = ttensor_river
                 elif (
@@ -392,8 +392,8 @@ class SurrogateRunner(ICombinedRunner):
                     or self.waterbody_action == "NONE"
                 ):
                     # Always overwrite features
-                    ttensor[..., tindex_flux] = ftensor_flux[..., 0]
-                    ttensor[..., tindex_mean] = ftensor_mean[..., 0]
+                    ttensor[..., [tindex_flux]] = ftensor_flux
+                    ttensor[..., [tindex_mean]] = ftensor_mean
                 else:
                     raise ValueError(
                         f"Unkown waterbody action {self.waterbody_action}"

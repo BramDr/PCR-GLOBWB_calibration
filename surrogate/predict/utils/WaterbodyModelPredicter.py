@@ -33,7 +33,7 @@ derive_features = {
         "influx": ["upstream_discharge_flux", "runoff_flux"],
         "outflux": ["surface_abstraction_flux"],
     },
-    "output": {"influx": [], "outflux": []},
+    "output": {"influx": [], "outflux": ["surface_evaporation_flux"]},
     "storage": "surface_storage_flux",
     "derive": "discharge_flux",
 }
@@ -180,11 +180,18 @@ class WaterbodyModelPredicter(IModelPredicter):
         self,
         x: torch.Tensor | Iterable[torch.Tensor],
         waterbody_types: torch.Tensor,
+        hidden: torch.Tensor | None = None,
+        cell: torch.Tensor | None = None,
         verbose: int = 0,
     ) -> None:
+        kwargs = {"x": x}
+        if hidden is not None:
+            kwargs["hidden"] = hidden
+        if cell is not None:
+            kwargs["cell"] = cell
         ys = super().run(
+            **kwargs,
             verbose=verbose,
-            x=x,
             loader_kwargs={"waterbody_types": waterbody_types},
         )
         return ys

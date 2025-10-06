@@ -29,6 +29,8 @@ for data_dataset_dir in data_dataset_dirs:
     for feature in features:
         if "storage" not in feature:
             continue
+        if "anomaly" in feature:
+            continue
         print(f"feature: {feature}")
 
         data = AMData().load(

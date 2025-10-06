@@ -39,15 +39,22 @@ def assess_dataset_skew(
         skew = pd.concat(skews)
 
         skew = pd.pivot(
-            skew, columns=["transformer"], values=["skew"], index=["feature", "name"]
+            skew,
+            columns=["transformer"],
+            values=["skew"],
+            index=["feature", "name"],
         )
         skew.columns = [
             "_".join(str(s).strip() for s in col if s) for col in skew.columns
         ]
         skew = skew.reset_index()
 
-        skew["skew_improvement"] = skew["skew_default"] - skew["skew_log10-sqrt"]
-        skew["skew_rimprovement"] = skew["skew_improvement"] / skew["skew_default"]
+        skew["skew_improvement"] = (
+            skew["skew_default"] - skew["skew_log10-sqrt"]
+        )
+        skew["skew_rimprovement"] = (
+            skew["skew_improvement"] / skew["skew_default"]
+        )
 
         skew["improvement_orig"] = (skew["skew_improvement"] > 0.25) & (
             skew["skew_rimprovement"] > 0.25
@@ -63,7 +70,9 @@ def assess_dataset_skew(
                 | skew["feature"].str.contains("grassland_")
             ].copy()
             skew_agg = (
-                skew_agg.groupby("name").agg({"improvement_orig": "mean"}).reset_index()
+                skew_agg.groupby("name")
+                .agg({"improvement_orig": "mean"})
+                .reset_index()
             )
             skew_agg["improvement"] = skew_agg["improvement_orig"] > 0.5
             skew_agg = skew_agg.drop(columns=["improvement_orig"])

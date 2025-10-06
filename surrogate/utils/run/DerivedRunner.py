@@ -157,8 +157,8 @@ class DerivedRunner(IRunner):
                 dataset="output",
                 tensor=tensor,
             )
-            if feature.endswith("_mean"):
-                tensor = tensor * (self.area / 86400)
+            # if feature.endswith("_mean"):
+            #     tensor = tensor * (self.area / 86400)
             self.influx += tensor
 
         for feature in self.output_outflux_features:
@@ -168,8 +168,8 @@ class DerivedRunner(IRunner):
                 dataset="output",
                 tensor=tensor,
             )
-            if feature.endswith("_mean"):
-                tensor = tensor * (self.area / 86400)
+            # if feature.endswith("_mean"):
+            #     tensor = tensor * (self.area / 86400)
             self.outflux += tensor
 
         derived = self.influx - self.outflux
@@ -180,8 +180,8 @@ class DerivedRunner(IRunner):
             dataset="output",
             tensor=storage,
         )
-        if self.storage_feature.endswith("_mean"):
-            storage = storage * (self.area / 86400)
+        # if self.storage_feature.endswith("_mean"):
+        #     storage = storage * (self.area / 86400)
 
         if "anomaly" in self.storage_feature:
             difference = storage

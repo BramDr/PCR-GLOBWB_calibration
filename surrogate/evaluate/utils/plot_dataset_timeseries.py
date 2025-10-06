@@ -25,7 +25,8 @@ def plot_dataset_timeseries(
         ggplts = []
 
         features = [
-            f.stem.replace("_ts", "") for f in save_dataset_dir.rglob("*_ts.csv")
+            f.stem.replace("_ts", "")
+            for f in save_dataset_dir.rglob("*_ts.csv")
         ]
         features = sorted(features)
 

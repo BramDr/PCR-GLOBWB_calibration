@@ -28,7 +28,9 @@ reservoir_capacity = ds.resMaxCapInp
 waterbody_type = pcr.numpy2pcr(
     dataType=pcr.Nominal, array=waterbody_type.values, mv=np.nan
 )
-waterbody_id = pcr.numpy2pcr(dataType=pcr.Nominal, array=waterbody_id.values, mv=np.nan)
+waterbody_id = pcr.numpy2pcr(
+    dataType=pcr.Nominal, array=waterbody_id.values, mv=np.nan
+)
 waterbody_fraction = pcr.numpy2pcr(
     dataType=pcr.Scalar, array=waterbody_fraction.values, mv=np.nan
 )

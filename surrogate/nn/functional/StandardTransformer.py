@@ -16,7 +16,9 @@ class StandardTransformer(Transformer):
         self.std = None
         self.valid = ModuleNotFoundError
 
-    def fit(self, data: Union[np.ndarray, torch.Tensor]) -> StandardTransformer:
+    def fit(
+        self, data: Union[np.ndarray, torch.Tensor]
+    ) -> StandardTransformer:
 
         data = np.array(data)
 

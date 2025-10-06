@@ -10,7 +10,7 @@ anomaly_data(
     save_dir=save_dir,
     input_dir=input_dir,
     out_dir=out_dir,
-    patterns=["functions/"],
+    patterns=[pl.Path("functions/")],
     dataset="input",
 )
 
@@ -18,6 +18,6 @@ anomaly_data(
     save_dir=save_dir,
     input_dir=input_dir,
     out_dir=out_dir,
-    patterns=["functions/"],
+    patterns=[pl.Path("functions/")],
     dataset="output",
 )

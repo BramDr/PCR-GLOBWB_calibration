@@ -27,8 +27,12 @@ south = round(north - cellSize * nrRows)
 ids = np.arange(nrCols * nrRows).reshape(nrRows, nrCols)
 xs = np.arange(nrCols)
 ys = np.arange(nrRows)
-lons = np.linspace(start=west + cellSize / 2, stop=east - cellSize / 2, num=nrCols)
-lats = np.linspace(start=north - cellSize / 2, stop=south + cellSize / 2, num=nrRows)
+lons = np.linspace(
+    start=west + cellSize / 2, stop=east - cellSize / 2, num=nrCols
+)
+lats = np.linspace(
+    start=north - cellSize / 2, stop=south + cellSize / 2, num=nrRows
+)
 
 mask_sel = mask.ravel() > 0
 ids_sel = ids.ravel()[mask_sel]
@@ -37,7 +41,12 @@ ys_sel = np.repeat(ys, xs.size)[mask_sel]
 lons_sel = np.tile(lons, lats.size)[mask_sel]
 lats_sel = np.repeat(lats, lons.size)[mask_sel]
 
-cells = {"global_x": xs_sel, "global_y": ys_sel, "lon": lons_sel, "lat": lats_sel}
+cells = {
+    "global_x": xs_sel,
+    "global_y": ys_sel,
+    "lon": lons_sel,
+    "lat": lats_sel,
+}
 cells = pd.DataFrame(cells, index=ids_sel)
 
 input_domain_dir = input_dir / "domains"

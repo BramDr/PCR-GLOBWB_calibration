@@ -70,10 +70,14 @@ def store_dataset_skew(
                     elif transformer_type == "log10-sqrt":
                         array_transformed = np.log10(np.sqrt(array) + 1)
                     else:
-                        raise ValueError("Unkown type {}".format(transformer_type))
+                        raise ValueError(
+                            "Unkown type {}".format(transformer_type)
+                        )
 
                     with warnings.catch_warnings():
-                        warnings.simplefilter("ignore", category=RuntimeWarning)
+                        warnings.simplefilter(
+                            "ignore", category=RuntimeWarning
+                        )
                         skew = np.abs(stats.skew(a=array_transformed))
 
                     skews.append(skew)
