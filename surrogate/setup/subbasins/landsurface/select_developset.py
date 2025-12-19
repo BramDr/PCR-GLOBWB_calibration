@@ -1,5 +1,7 @@
 import pathlib as pl
 
+import numpy as np
+
 from utils.data.AMData import AMData
 
 save_dirs = {
@@ -9,9 +11,9 @@ save_dirs = {
 }
 datasets = ["input", "output"]
 stations = {
-    "test": [5602, 2465],
-    "train": [4330, 2312],
-    "validate": [4339, 2101],
+    "test": [3587, 2465],
+    "train": [908, 703],
+    "validate": [1009, 1603],
 }
 
 template_dir = pl.Path("saves")
@@ -65,6 +67,13 @@ for save_dir, out_dir in save_dirs.items():
             print(f"feature: {feature}")
 
             for station in stations[subset]:
+
+                array_out = out_fill_dir / f"{feature}.npz"
+                meta_out = out_fill_dir / f"{feature}_meta.json"
+                if array_out.exists() and meta_out.exists():
+                    with np.load(array_out) as z:
+                        if str(station) in z:
+                            continue
 
                 data = AMData().load(
                     directories=[save_fill_dir],

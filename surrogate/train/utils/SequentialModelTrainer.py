@@ -37,7 +37,7 @@ class SequentialModelTrainer(IModelTrainer):
         optimizer: optim.Optimizer,
         scheduler: lr_scheduler.LRScheduler | None = None,
         gpu: int = 0,
-    ) -> None:
+    ):
 
         trainer = self.build_trainer(
             model=model,
@@ -89,6 +89,7 @@ class SequentialModelTrainer(IModelTrainer):
             shuffle=optimizer is not None,
         )
         batch_loader = BatchLoader(sampler=batch_sampler)
+        batch_loader = GpuPrefetcher(loader=batch_loader, gpu=gpu)
         batch_runner = BatchRunner(runner=model_runner, loader=batch_loader)
         batch_trainer = BatchSuperTrainer(
             runner=batch_runner, trainer=model_trainer
@@ -96,7 +97,6 @@ class SequentialModelTrainer(IModelTrainer):
 
         sequence_sampler = SequenceSampler(sequence_size=sequence_size)
         sequence_loader = SequenceLoader(sampler=sequence_sampler)
-        sequence_loader = GpuPrefetcher(loader=sequence_loader, gpu=gpu)
         sequence_runner = SequenceRunner(
             runner=batch_runner,
             loader=sequence_loader,
@@ -118,7 +118,7 @@ class SequentialModelTrainer(IModelTrainer):
         validate_x: torch.Tensor | Iterable[torch.Tensor] | None = None,
         validate_ytrue: torch.Tensor | Iterable[torch.Tensor] | None = None,
         verbose: int = 0,
-    ) -> None:
+    ):
         return super().run(
             nepochs=nepochs,
             train_x=train_x,

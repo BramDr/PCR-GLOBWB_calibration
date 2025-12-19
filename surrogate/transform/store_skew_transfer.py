@@ -7,8 +7,10 @@ model = "transfer"
 
 out_model_dir = out_dir / model / "saves"
 
-setup_dir = pl.Path("../setup/worldwide/transfer/saves")
+setup_dir = pl.Path("../setup/transfer/saves")
 store_dataset_skew(setup_dir=setup_dir, out_dir=out_model_dir, dataset="input")
 
-setup_dir = pl.Path("../setup/worldwide/transfer/saves_artificial")
-store_dataset_skew(setup_dir=setup_dir, out_dir=out_model_dir, dataset="output")
+setup_dir = pl.Path("../setup/transfer/saves_artificial")
+store_dataset_skew(
+    setup_dir=setup_dir, out_dir=out_model_dir, dataset="output"
+)

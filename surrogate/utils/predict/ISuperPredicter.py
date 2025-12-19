@@ -1,5 +1,4 @@
 import torch
-import numpy as np
 
 from utils.predict.IPredicter import IPredicter
 from utils.run.ISuperRunner import ISuperRunner
@@ -7,7 +6,7 @@ from utils.run.ISuperRunner import ISuperRunner
 
 class ISuperPredicter(IPredicter):
 
-    def __init__(self, predicter: IPredicter, runner: ISuperRunner) -> None:
+    def __init__(self, predicter: IPredicter, runner: ISuperRunner):
         super().__init__()
 
         self.predicter = predicter
@@ -22,16 +21,16 @@ class ISuperPredicter(IPredicter):
         self.predict_samples = None
         self.predict_count = None
 
-    def register_predict_features(self, features: list[str]) -> None:
+    def register_predict_features(self, features: list[str]):
         super().register_predict_features(features=features)
         self.predicter.register_predict_features(features=features)
 
-    def initialize(self) -> None:
+    def initialize(self):
         self.loader_count = len(self.loader)
         self.predict_samples = {f: [] for f in self.predict_features}
         self.predict_count = 0
 
-    def on_predicter_predict(self, **kwargs: torch.Tensor) -> None:
+    def on_predicter_predict(self, **kwargs: torch.Tensor):
         assert self.predict_count < self.loader_count
 
         for feature in self.predict_features:
@@ -42,7 +41,7 @@ class ISuperPredicter(IPredicter):
         if self.predict_count == self.loader_count:
             self.on_predict()
 
-    def on_predict(self) -> None:
+    def on_predict(self):
         predicts = self.reconstruct(**self.predict_samples)
         self.loader_count = None
         self.predict_samples = None
@@ -59,7 +58,7 @@ class ISuperPredicter(IPredicter):
         verbose: int = 0,
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs: torch.Tensor | None
-    ) -> None:
+    ):
         self.runner.run(
             verbose=verbose,
             loader_kwargs=loader_kwargs,

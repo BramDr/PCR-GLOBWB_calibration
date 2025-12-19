@@ -10,6 +10,6 @@ class SurrogatePredicter(ICombinedPredicter):
         self,
         predicters: dict[SURROGATE_TYPES, IPredicter],
         runner: SurrogateRunner,
-    ) -> None:
+    ):
         predicters = {k.value: v for k, v in predicters.items()}
         super().__init__(predicters=predicters, runner=runner)

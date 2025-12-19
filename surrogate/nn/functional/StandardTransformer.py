@@ -5,11 +5,11 @@ import warnings
 import torch
 import numpy as np
 
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 
-class StandardTransformer(Transformer):
-    def __init__(self) -> None:
+class StandardTransformer(ITransformer):
+    def __init__(self):
         super(StandardTransformer, self).__init__()
 
         self.mean = None

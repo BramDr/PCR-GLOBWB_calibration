@@ -50,7 +50,7 @@ def store_configuration_data(
     area_file: Optional[pl.Path] = None,
     force_output: bool = False,
     verbose: int = 1,
-) -> None:
+):
 
     features = features_df["feature"].to_list()
     sections = features_df["section"].to_list()

@@ -3,6 +3,9 @@ import datetime as dt
 
 from setup.utils.store_model_data import store_model_data
 
+configuration_file = pl.Path(
+    "../../../PCR-GLOBWB/configuration/05min_artificial.ini"
+)
 prepare_dir = pl.Path("../../prepare")
 base_dir = pl.Path("../input")
 input_dir = pl.Path("../input/routing")
@@ -24,7 +27,7 @@ store_model_data(
     end=end,
     dataset="input",
     temporal_fractions=temporal_fractions,
-    configuration_file="configuration_artificial.ini",
+    configuration_file=configuration_file,
     verbose=2,
 )
 
@@ -38,6 +41,6 @@ store_model_data(
     end=end,
     dataset="output",
     temporal_fractions=temporal_fractions,
-    configuration_file="configuration_artificial.ini",
+    configuration_file=configuration_file,
     verbose=2,
 )

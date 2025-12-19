@@ -19,7 +19,7 @@ class SubsetMetadata:
         out: pl.Path,
         name: str | None = None,
         json: bool = True,
-    ) -> None:
+    ):
         self.samples = samples
         self.lons = lons
         self.lats = lats
@@ -30,7 +30,7 @@ class SubsetMetadata:
 
         self.reset()
 
-    def reset(self) -> None:
+    def reset(self):
         self.feature = None
         self.array_out = None
         self.meta_out = None
@@ -49,7 +49,7 @@ class SubsetMetadata:
 
         self.missing_mapping = {}
 
-    def acquire_outputs(self, feature: str) -> None:
+    def acquire_outputs(self, feature: str):
 
         self.feature = feature
 
@@ -80,7 +80,7 @@ class SubsetMetadata:
         self,
         value_lons: np.ndarray | None = None,
         value_lats: np.ndarray | None = None,
-    ) -> None:
+    ):
 
         self.value_lons = value_lons
         self.value_lats = value_lats
@@ -102,7 +102,7 @@ class SubsetMetadata:
     def calculate_temporal_indices(
         self,
         value_dates: np.ndarray | None = None,
-    ) -> None:
+    ):
 
         self.value_dates = value_dates
 
@@ -111,7 +111,7 @@ class SubsetMetadata:
             process_dates(dates=self.dates, array_dates=self.value_dates)
         )
 
-    def setup_arrays(self, d_len: int) -> None:
+    def setup_arrays(self, d_len: int):
 
         self.arrays = []
         for _ in range(d_len):
@@ -121,7 +121,7 @@ class SubsetMetadata:
         self,
         nrows: int,
         ncols: int,
-    ) -> None:
+    ):
         if np.equal(self.s_mapping, np.arange(self.samples.size)).all():
             return
 
@@ -191,7 +191,7 @@ class SubsetMetadata:
         self.missing_mapping[(x, y)] = None
         return np.nanmean(array)
 
-    def set_array(self, array: np.ndarray, index: int) -> None:
+    def set_array(self, array: np.ndarray, index: int):
         sample_array = array.flat[self.s_indices]
 
         # Fix missing values with the average of nearby values
@@ -288,7 +288,7 @@ class SubsetMetadata:
 
         return meta
 
-    def store(self) -> None:
+    def store(self):
         array = self._create_array(self.arrays)
         meta = self._create_meta(
             array=array,

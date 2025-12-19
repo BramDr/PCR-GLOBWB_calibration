@@ -8,7 +8,7 @@ save_dirs = {
     ),
 }
 datasets = ["input", "output"]
-nsamples = 200
+nsamples = 128
 
 template_dir = pl.Path("saves")
 subsets = [d.stem for d in template_dir.iterdir() if d.is_dir()]
@@ -48,6 +48,11 @@ for save_dir, out_dir in save_dirs.items():
         # feature = features[-11]
         for feature in features:
             print(f"feature: {feature}")
+
+            array_out = out_fill_dir / f"{feature}.npy"
+            meta_out = out_fill_dir / f"{feature}_meta.json"
+            if array_out.exists() and meta_out.exists():
+                continue
 
             data = AMData().load(
                 directories=[save_fill_dir], features=[feature]

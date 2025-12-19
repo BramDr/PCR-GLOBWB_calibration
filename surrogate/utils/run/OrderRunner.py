@@ -48,7 +48,9 @@ class OrderRunner(ISuperRunner):
         loader: OrderLoader,
         transfer: bool,
         transfer_features: tuple[str, tuple[str, str]],
-    ) -> None:
+        area_key: str,
+        area_feature: str,
+    ):
         super().__init__(runner=runner, loader=loader)
 
         self.transfer = transfer
@@ -76,8 +78,8 @@ class OrderRunner(ISuperRunner):
                 (key, (tindex_flux, tindex_mean)),
             )
 
-        self.area_key = "transfee_routing_x"
-        self.area_feature = "transfee_routing_routing_area_sum_agg"
+        self.area_key = area_key
+        self.area_feature = area_feature
         index = runner.x_index(feature=self.area_feature)
         self.area_index = index
 
@@ -86,7 +88,7 @@ class OrderRunner(ISuperRunner):
         self.transfers = None
         self.loader_kwargs = None
 
-    def initialize(self) -> None:
+    def initialize(self):
         super().initialize()
         self.reg_indices = None
         self.reg_downstream = None
@@ -97,7 +99,7 @@ class OrderRunner(ISuperRunner):
         self,
         current_downstream: torch.Tensor,
         loader_kwargs: dict[str, torch.Tensor],
-    ) -> None:
+    ):
         assert self.reg_indices is None
         assert self.reg_downstream is None
         assert self.transfers is None
@@ -113,18 +115,19 @@ class OrderRunner(ISuperRunner):
     def on_runner_run(
         self,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
+        reached_pit = self.loader.current_order == self.loader_count - 1
         super().on_runner_run(**kwargs)
         if not self.transfer:
             return
-        if self.loader.current_order == self.loader_count - 1:
+        if reached_pit:
             return
         self.store_transfer(**kwargs)
 
     def store_transfer(
         self,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         assert self.reg_indices is not None
         assert self.reg_downstream is not None
         assert self.transfers is None
@@ -239,7 +242,7 @@ class OrderRunner(ISuperRunner):
         verbose: int = 0,
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs: torch.Tensor | None,
-    ) -> None:
+    ):
 
         # Setup
         self.loader.initialize(tensors=kwargs, **loader_kwargs)

@@ -19,13 +19,13 @@ gpu = 0
 nepochs = 30
 step_size_up = 5
 
-size = 128
+size = 512
 sample_size = 32
 sequence_size = 512
 n_lstm = 1
 n_in_linear = 1
 n_out_linear = 1
-dropout_rate = 0.25
+dropout_rate = 0.6
 learning_rate = 1e-4
 transformer_type = "standard"
 

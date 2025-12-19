@@ -6,7 +6,7 @@ from utils.load_data.ListDataLoader import ListDataLoader
 from utils.load_data.DirectoryDataLoader import DirectoryDataLoader
 from utils.load_data.TensorDataLoader import TensorDataLoader
 from utils.load_data.ThreadPrefetcher import ThreadPrefetcher
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 from train.utils.TSRModelTrainer import TSRModelTrainer
 
@@ -17,15 +17,15 @@ class TSRModelDataTrainer(TSRModelTrainer):
         self,
         nepochs: int,
         transfer_x_features: list[str],
-        transfer_x_transformers: list[Transformer],
+        transfer_x_transformers: list[ITransformer],
         landsurface_x_features: list[str],
-        landsurface_x_transformers: list[Transformer],
+        landsurface_x_transformers: list[ITransformer],
         landsurface_ytrue_features: list[str],
-        landsurface_ytrue_transformers: list[Transformer],
+        landsurface_ytrue_transformers: list[ITransformer],
         routing_x_features: list[str],
-        routing_x_transformers: list[Transformer],
+        routing_x_transformers: list[ITransformer],
         routing_ytrue_features: list[str],
-        routing_ytrue_transformers: list[Transformer],
+        routing_ytrue_transformers: list[ITransformer],
         train_transfer_x_directory: pl.Path,
         train_landsurface_x_directory: pl.Path,
         train_landsurface_ytrue_directory: pl.Path,
@@ -44,7 +44,7 @@ class TSRModelDataTrainer(TSRModelTrainer):
         landsurface_recusive: bool = True,
         routing_recusive: bool = True,
         verbose: int = 0,
-    ) -> None:
+    ):
 
         if train_samples_slices is not None:
             train_details = {
@@ -131,11 +131,14 @@ class TSRModelDataTrainer(TSRModelTrainer):
         if validate_details is not None:
             if validate_samples_slices is not None:
                 validate_details = {
-                    k: ListDataLoader(list=[v[s] for s in validate_samples_slices])
+                    k: ListDataLoader(
+                        list=[v[s] for s in validate_samples_slices]
+                    )
                     for k, v in validate_details.items()
                 }
                 validate_details = {
-                    k: ThreadPrefetcher(loader=v) for k, v in validate_details.items()
+                    k: ThreadPrefetcher(loader=v)
+                    for k, v in validate_details.items()
                 }
 
         validate_transfer_x = None

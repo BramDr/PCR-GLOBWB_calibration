@@ -13,7 +13,7 @@ class ICombinedTrainer(ITrainer, abc.ABC):
         self,
         runner: TransferRunner,
         trainers: dict[str, ITrainer],
-    ) -> None:
+    ):
         super().__init__()
 
         self.runner = runner
@@ -37,7 +37,7 @@ class ICombinedTrainer(ITrainer, abc.ABC):
         self,
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs,
-    ) -> None:
+    ):
         subfeatures = [
             f
             for f in kwargs.keys()
@@ -64,14 +64,14 @@ class ICombinedTrainer(ITrainer, abc.ABC):
                     **ytrues,
                 )
 
-    def on_trainer_train(self, prefix: str, loss: torch.Tensor) -> None:
+    def on_trainer_train(self, prefix: str, loss: torch.Tensor):
         self.losses[prefix] = loss
 
         self.loss_count += 1
         if self.loss_count == len(self.trainers):
             self.on_train()
 
-    def on_train(self) -> None:
+    def on_train(self):
         losses = [l for l in self.losses.values() if l is not None]
         loss = torch.stack(losses).mean()
         self.losses = None

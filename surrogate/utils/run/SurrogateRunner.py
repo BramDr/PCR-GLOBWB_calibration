@@ -46,7 +46,7 @@ class SurrogateRunner(ICombinedRunner):
         integrate: bool = False,
         waterbody_action: Literal["NONE", "IGNORE", "AGGREGATE"] = "NONE",
         integrate_features: dict[str, dict[str, tuple]] = {},
-    ) -> None:
+    ):
         runners = {k.value: v for k, v in runners.items()}
         super().__init__(runners=runners)
 
@@ -109,7 +109,7 @@ class SurrogateRunner(ICombinedRunner):
         self.aggregations = None
         self.resolved_waterbody_ids = None
 
-    def initialize(self) -> None:
+    def initialize(self):
         super().initialize()
         self.landsurface_area = None
         self.routing_area = None
@@ -121,7 +121,7 @@ class SurrogateRunner(ICombinedRunner):
         self,
         loader_kwargs: dict[str, torch.Tensor],
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         kwargs = super().before_run(loader_kwargs=loader_kwargs, **kwargs)
         if not self.integrate:
             return kwargs
@@ -139,7 +139,7 @@ class SurrogateRunner(ICombinedRunner):
         self,
         landsurface_x: torch.Tensor,
         routing_x: torch.Tensor,
-    ) -> None:
+    ):
 
         # Store detransformed landsurface area
         runner = self.runners[SURROGATE_TYPES.LANDSURFACE.value]
@@ -169,7 +169,7 @@ class SurrogateRunner(ICombinedRunner):
         self,
         prefix: str,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         super().on_runner_run(
             prefix=prefix,
             **kwargs,
@@ -183,7 +183,7 @@ class SurrogateRunner(ICombinedRunner):
     def store_integrate(
         self,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         assert len(self.integrations) == 0
 
         runner = self.runners[SURROGATE_TYPES.LANDSURFACE.value]
@@ -201,7 +201,7 @@ class SurrogateRunner(ICombinedRunner):
         self,
         prefix: str,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         kwargs = super().before_runner_run(prefix=prefix, **kwargs)
         if not self.integrate:
             return kwargs
@@ -215,7 +215,7 @@ class SurrogateRunner(ICombinedRunner):
         feature: str,
         waterbody_ids: torch.Tensor,
         tensor: torch.Tensor,
-    ) -> None:
+    ):
         assert len(self.aggregations) == 0
 
         if key not in self.aggregations:

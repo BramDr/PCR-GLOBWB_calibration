@@ -31,7 +31,7 @@ class BatchModelTrainer(IModelTrainer):
         optimizer: optim.Optimizer,
         scheduler: lr_scheduler.LRScheduler | None = None,
         gpu: int = 0,
-    ) -> None:
+    ):
 
         trainer = self.build_trainer(
             model=model,
@@ -93,7 +93,7 @@ class BatchModelTrainer(IModelTrainer):
         validate_x: torch.Tensor | Iterable[torch.Tensor] | None = None,
         validate_ytrue: torch.Tensor | Iterable[torch.Tensor] | None = None,
         verbose: int = 0,
-    ) -> None:
+    ):
         return super().run(
             nepochs=nepochs,
             train_x=train_x,

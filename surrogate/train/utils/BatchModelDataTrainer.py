@@ -5,7 +5,7 @@ import torch
 
 from utils.load_data.DirectoryDataLoader import DirectoryDataLoader
 from utils.load_data.TensorDataLoader import TensorDataLoader
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 from train.utils.BatchModelTrainer import BatchModelTrainer
 
@@ -17,8 +17,8 @@ class BatchModelDataTrainer(BatchModelTrainer):
         nepochs: int,
         x_features: list[str],
         ytrue_features: list[str],
-        x_transformers: list[Transformer],
-        ytrue_transformers: list[Transformer],
+        x_transformers: list[ITransformer],
+        ytrue_transformers: list[ITransformer],
         train_x: pl.Path | Iterable[pl.Path],
         train_ytrue: pl.Path | Iterable[pl.Path],
         train_stations: list[str],
@@ -26,7 +26,7 @@ class BatchModelDataTrainer(BatchModelTrainer):
         validate_ytrue: pl.Path | Iterable[pl.Path] | None = None,
         validate_stations: list[str] | None = None,
         verbose: int = 0,
-    ) -> None:
+    ):
 
         if isinstance(train_x, pl.Path):
             train_x = [train_x]

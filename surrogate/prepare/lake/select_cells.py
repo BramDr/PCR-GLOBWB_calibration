@@ -8,7 +8,7 @@ out_dir = pl.Path("saves")
 seed = 19920223
 
 routing_type = 1
-base_fraction = 1 / 4
+base_fraction = 1 / 2
 test_fraction = 1 / 3
 validate_fraction = 1 / 4
 nbins = 5

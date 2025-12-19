@@ -14,7 +14,7 @@ class WaterbodyPredicter(ISuperPredicter):
         self,
         predicters: dict[WATERBODY_TYPES, IPredicter],
         runner: WaterbodyRunner,
-    ) -> None:
+    ):
 
         self.predicters = predicters
 
@@ -26,7 +26,7 @@ class WaterbodyPredicter(ISuperPredicter):
                 continue
             predicter.register_predict_hook(hook=self.on_predicter_predict)
 
-    def register_predict_features(self, features: list[str]) -> None:
+    def register_predict_features(self, features: list[str]):
         super().register_predict_features(features=features)
         for predicter in self.predicters.values():
             if predicter == self.predicter:

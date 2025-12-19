@@ -19,7 +19,7 @@ class ThreadPrefetcher(Iterable[torch.Tensor], Sized):
     def __del__(self):
         self.executor.shutdown(wait=True)
 
-    def _preload(self) -> None:
+    def _preload(self):
         try:
             next_item = next(self.iter)
         except StopIteration:

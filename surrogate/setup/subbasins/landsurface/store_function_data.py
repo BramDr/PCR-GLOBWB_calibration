@@ -7,6 +7,9 @@ import numpy as np
 
 from setup.utils.store_subset_data import store_subset_data
 
+configuration_file = pl.Path(
+    "../../../../PCR-GLOBWB/configuration/05min_synthetic.ini"
+)
 prepare_dir = pl.Path("../../../prepare")
 base_dir = pl.Path("../../input")
 input_dir = pl.Path("../../input/landsurface")
@@ -20,8 +23,6 @@ function = "lin_ilin"
 
 calibration_inputs = [
     "forest_degree_day_factor",
-    "forest_snow_capacity",
-    "forest_refreezing_coefficient",
     "forest_arno_beta",
     "landSurface_upper_saturated_conductivity",
     "landSurface_lower_saturated_conductivity",
@@ -32,13 +33,12 @@ calibration_inputs = [
     "routing_mannings_n",
 ]
 calibration_outputs = [
-    "upstream_discharge",
     "runoff",
     "evapotranspiration",
     "upper_storage",
-    "lower_storage",
     "total_water_thickness",
     "snow_water_equivalent",
+    "upstream_discharge",
 ]
 
 prepare_base_dir = prepare_dir / "saves"
@@ -50,7 +50,6 @@ dates = np.array([datum.date() for datum in dates])
 stations_file = prepare_save_dir / "stations.parquet"
 stations = pd.read_parquet(stations_file)
 
-configuration_file = base_dir / "configuration_synthetic.ini"
 configuration = cp.RawConfigParser()
 configuration.read(configuration_file)
 

@@ -5,5 +5,5 @@ from utils.run.BatchRunner import BatchRunner
 
 class BatchSuperTrainer(ISuperTrainer):
 
-    def __init__(self, runner: BatchRunner, trainer: ITrainer) -> None:
+    def __init__(self, runner: BatchRunner, trainer: ITrainer):
         super().__init__(runner=runner, trainer=trainer)

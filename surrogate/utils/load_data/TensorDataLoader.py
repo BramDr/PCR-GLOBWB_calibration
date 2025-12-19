@@ -6,7 +6,7 @@ import torch
 
 from utils.load_data.IDataLoader import IDataLoader
 from utils.data.AMData import AMData
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 
 class TensorDataLoader(Iterable[torch.Tensor], Sized):
@@ -14,7 +14,7 @@ class TensorDataLoader(Iterable[torch.Tensor], Sized):
     def __init__(
         self,
         data_loader: IDataLoader,
-        transformers: Sequence[Transformer] | None = None,
+        transformers: Sequence[ITransformer] | None = None,
     ):
         self.data_loader = data_loader
         self.transformers = transformers

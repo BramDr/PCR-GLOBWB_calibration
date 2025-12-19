@@ -25,7 +25,7 @@ class SequentialModelPredicter(IModelPredicter):
 
     def __init__(
         self, model: IModel, sample_size: int, sequence_size: int, gpu: int = 0
-    ) -> None:
+    ):
 
         predicter = self.build_predicter(
             model=model,
@@ -53,6 +53,7 @@ class SequentialModelPredicter(IModelPredicter):
 
         batch_sampler = BatchSampler(batch_size=sample_size)
         batch_loader = BatchLoader(sampler=batch_sampler)
+        batch_loader = GpuPrefetcher(loader=batch_loader, gpu=gpu)
         batch_runner = BatchRunner(loader=batch_loader, runner=model_runner)
         batch_predicter = BatchPredicter(
             predicter=model_predicter, runner=batch_runner
@@ -60,7 +61,6 @@ class SequentialModelPredicter(IModelPredicter):
 
         sequence_sampler = SequenceSampler(sequence_size=sequence_size)
         sequence_loader = SequenceLoader(sampler=sequence_sampler)
-        sequence_loader = GpuPrefetcher(loader=sequence_loader, gpu=gpu)
         sequence_runner = SequenceRunner(
             loader=sequence_loader,
             runner=batch_runner,
@@ -78,7 +78,7 @@ class SequentialModelPredicter(IModelPredicter):
         hidden: torch.Tensor | Iterable[torch.Tensor] | None = None,
         cell: torch.Tensor | Iterable[torch.Tensor] | None = None,
         verbose: int = 1,
-    ) -> None:
+    ):
         kwargs = {"x": x}
         if hidden is not None:
             kwargs["hidden"] = hidden

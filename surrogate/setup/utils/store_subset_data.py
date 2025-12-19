@@ -23,7 +23,7 @@ def store_subset_data(
     store_input: bool = True,
     store_output: bool = True,
     verbose: int = 1,
-) -> None:
+):
 
     input_prefix = configuration["globalOptions"]["inputDir"]
     input_prefix = pl.Path(input_prefix)

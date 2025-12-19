@@ -42,7 +42,7 @@ class SRModelPredicter(IModelPredicter):
         integrate_surrogate: bool,
         derive_discharge: bool,
         gpu: int = 0,
-    ) -> None:
+    ):
 
         predicter = self.build_predicter(
             landsurface_model=landsurface_model,
@@ -127,7 +127,9 @@ class SRModelPredicter(IModelPredicter):
         batch_sampler = BatchSampler(batch_size=sample_size)
         batch_loader = BatchLoader(sampler=batch_sampler)
         batch_loader = GpuPrefetcher(loader=batch_loader, gpu=gpu)
-        batch_runner = BatchRunner(loader=batch_loader, runner=surrogate_runner)
+        batch_runner = BatchRunner(
+            loader=batch_loader, runner=surrogate_runner
+        )
         batch_predicter = BatchPredicter(
             predicter=surrogate_predicter, runner=batch_runner
         )
@@ -158,7 +160,7 @@ class SRModelPredicter(IModelPredicter):
         routing_x: torch.Tensor | Iterable[torch.Tensor],
         details: dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]],
         verbose: int = 0,
-    ) -> None:
+    ):
 
         required_details = [
             "waterbody_ids",

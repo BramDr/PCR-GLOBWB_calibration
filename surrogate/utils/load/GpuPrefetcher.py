@@ -28,7 +28,7 @@ class GpuPrefetcher(ILoader):
         self,
         tensors: dict[str, torch.Tensor],
         **kwargs,
-    ) -> None:
+    ):
         assert self.iter is None, "Already initialized"
 
         self.loaded_kwargs = None
@@ -42,7 +42,7 @@ class GpuPrefetcher(ILoader):
         self.loader.initialize(tensors=tensors, **kwargs)
         self.loader_len = len(self.loader)
 
-    def _preload(self) -> None:
+    def _preload(self):
         assert self.iter is not None, "Uninitialized"
 
         try:

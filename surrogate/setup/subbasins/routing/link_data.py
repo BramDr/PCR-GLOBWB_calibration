@@ -47,7 +47,12 @@ for subset in subsets:
                 subdir = save_file.relative_to(save_dataset_dir).parent
                 out_subdir_dir = out_dataset_dir / subdir
                 save_out = out_subdir_dir / save_file.name
-                if save_out.is_symlink():
-                    os.unlink(save_out)
+                if save_out.exists():
+                    if save_out.is_symlink():
+                        os.unlink(save_out)
+                    else:
+                        raise FileExistsError(
+                            f"File exists and is not a symlink: {save_out}"
+                        )
                 save_out.parent.mkdir(parents=True, exist_ok=True)
                 os.symlink(save_file.resolve(), save_out.resolve())

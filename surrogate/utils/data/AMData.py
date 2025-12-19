@@ -95,17 +95,23 @@ class AMData:
 
         if direction == "sample":
             array = np.concatenate(arrays, axis=-2)
-            metas[0]["samples"] = np.concatenate([meta["samples"] for meta in metas])
+            metas[0]["samples"] = np.concatenate(
+                [meta["samples"] for meta in metas]
+            )
             return metas[0], array
 
         elif direction == "date":
             array = np.concatenate(arrays, axis=0)
-            metas[0]["dates"] = np.concatenate([meta["dates"] for meta in metas])
+            metas[0]["dates"] = np.concatenate(
+                [meta["dates"] for meta in metas]
+            )
             return metas[0], array
 
         elif direction == "feature":
             array = np.concatenate(arrays, axis=-1)
-            metas[0]["features"] = np.concatenate([meta["features"] for meta in metas])
+            metas[0]["features"] = np.concatenate(
+                [meta["features"] for meta in metas]
+            )
             return metas[0], array
 
         else:
@@ -115,7 +121,7 @@ class AMData:
 
     def __init__(
         self, meta: dict | None = None, array: np.ndarray | None = None
-    ) -> None:
+    ):
         self.meta = meta
         self.array = array
 
@@ -257,7 +263,9 @@ class AMData:
 
         return meta
 
-    def _load_array(self, array_file: pl.Path, name: str | None = None) -> np.ndarray:
+    def _load_array(
+        self, array_file: pl.Path, name: str | None = None
+    ) -> np.ndarray:
 
         if array_file.suffix == ".npy":
             if name is not None:
@@ -273,7 +281,7 @@ class AMData:
 
         return array.astype(np.float32)
 
-    def _check_meta_validity(self, array: np.ndarray, meta: np.ndarray) -> None:
+    def _check_meta_validity(self, array: np.ndarray, meta: np.ndarray):
 
         # Check samples
         if "samples" not in meta.keys():
@@ -303,19 +311,25 @@ class AMData:
             if len(meta["original_lons"]) != array.shape[-2]:
                 print(meta["original_lons"])
                 print(len(meta["original_lons"]), array.shape)
-                raise ValueError("original_lons and array lons length should be equal")
+                raise ValueError(
+                    "original_lons and array lons length should be equal"
+                )
         if "original_lats" in meta.keys():
             if len(meta["original_lats"]) != array.shape[-2]:
                 print(meta["original_lats"])
                 print(len(meta["original_lats"]), array.shape)
-                raise ValueError("original_lats and array lats length should be equal")
+                raise ValueError(
+                    "original_lats and array lats length should be equal"
+                )
 
         if "features" not in meta.keys():
             raise ValueError("features must be in meta")
         if len(meta["features"]) != array.shape[-1]:
             print(meta["features"])
             print(len(meta["features"]), array.shape)
-            raise ValueError("features length and array features should be equal")
+            raise ValueError(
+                "features length and array features should be equal"
+            )
 
         if len(array.shape) > 2:
             # Check dates
@@ -464,7 +478,9 @@ class AMData:
                 f"no files found for feature {feature} in {directory}"
             )
 
-        meta, array = AMData.concatenate(direction="sample", metas=metas, arrays=arrays)
+        meta, array = AMData.concatenate(
+            direction="sample", metas=metas, arrays=arrays
+        )
         if len(metas) > 1 or len(arrays) > 1:
             meta, array = AMData.sort(meta=meta, array=array)
 
@@ -497,7 +513,9 @@ class AMData:
             metas.append(meta)
             arrays.append(array)
 
-        meta, array = AMData.concatenate(direction="sample", metas=metas, arrays=arrays)
+        meta, array = AMData.concatenate(
+            direction="sample", metas=metas, arrays=arrays
+        )
         if len(metas) > 1 or len(arrays) > 1:
             meta, array = AMData.sort(meta=meta, array=array)
 
@@ -509,7 +527,9 @@ class AMData:
         )
 
         if verbose > 0:
-            print(f"loaded feature ({len(directories)} directories): {array.shape}")
+            print(
+                f"loaded feature ({len(directories)} directories): {array.shape}"
+            )
 
         return meta, array
 
@@ -565,9 +585,13 @@ class AMData:
 
         combined_features = []
         for directory in directories:
-            features = [f.stem for f in directory.rglob(f"{combined_pattern}*.npz")]
+            features = [
+                f.stem for f in directory.rglob(f"{combined_pattern}*.npz")
+            ]
             combined_features += features
-            features = [f.stem for f in directory.rglob(f"{combined_pattern}*.npy")]
+            features = [
+                f.stem for f in directory.rglob(f"{combined_pattern}*.npy")
+            ]
             combined_features += features
         combined_features = sorted(set(combined_features))
 
@@ -589,6 +613,123 @@ class AMData:
 
         self.meta["features"] = self.meta["features"][sort_indices]
         self.array = self.array[..., sort_indices]
+
+        return self
+
+    def load_meta(
+        self,
+        directories: Sequence[pl.Path],
+        features: Sequence[str],
+        name: str | None = None,
+        dates_slice: slice | None = None,
+        samples_slice: slice | None = None,
+        recursive: bool = True,
+        verbose: int = 0,
+    ) -> AMData:
+
+        fmetas = []
+        for feature in features:
+
+            dmetas = []
+            for directory in directories:
+
+                meta_files = self._find_meta_files(
+                    directory=directory,
+                    feature=feature,
+                    recursive=recursive,
+                )
+
+                metas = []
+                for meta_file in meta_files:
+
+                    if name is not None:
+                        if meta_file.suffix == ".pkl":
+                            with open(meta_file.resolve(), "rb") as file:
+                                meta = pickle.load(file)
+                        elif meta_file.suffix == ".json":
+                            with open(meta_file.resolve(), "r") as file:
+                                meta = json.load(file)
+                        if name not in meta.keys():
+                            continue
+
+                    # Load
+                    meta = self._load_meta(
+                        meta_file=meta_file,
+                        name=name,
+                    )
+
+                    # Check if features are in meta
+                    if "features" not in meta.keys():
+                        if features is None:
+                            raise ValueError(
+                                "features must be provided if not in meta"
+                            )
+                        meta["features"] = np.asarray(features)
+
+                    if "original_lons" in meta.keys():
+                        meta.pop("original_lons")
+                    if "original_lats" in meta.keys():
+                        meta.pop("original_lats")
+                    if "spatial_mapping" in meta.keys():
+                        meta.pop("spatial_mapping")
+                    if "original_dates" in meta.keys():
+                        meta.pop("original_dates")
+                    if "date_mapping" in meta.keys():
+                        meta.pop("date_mapping")
+
+                    if verbose > 0:
+                        print(f"loaded file {meta_file.stem}")
+
+                    # Append
+                    metas.append(meta)
+
+                if len(metas) == 0:
+                    raise FileNotFoundError(
+                        f"no meta files found for feature {feature} in {directory}"
+                    )
+
+                # Concatenate samples
+                print(metas)
+                meta = metas[0].copy()
+                meta["samples"] = np.concatenate(
+                    [meta["samples"] for meta in metas]
+                )
+
+                # Sort
+                sort_indices = np.argsort(meta["samples"])
+                meta["samples"] = meta["samples"][sort_indices]
+
+                # Append
+                dmetas.append(meta)
+
+            # Concatenate samples
+            meta = dmetas[0].copy()
+            meta["samples"] = np.concatenate(
+                [meta["samples"] for meta in dmetas]
+            )
+
+            # Sort
+            sort_indices = np.argsort(meta["samples"])
+            meta["samples"] = meta["samples"][sort_indices]
+
+            # Slice
+            if samples_slice is not None:
+                meta["samples"] = meta["samples"][samples_slice]
+            if dates_slice is not None:
+                meta["dates"] = meta["dates"][dates_slice]
+
+            # Append
+            fmetas.append(meta)
+
+        # Concatenate features
+        meta = fmetas[0].copy()
+        meta["features"] = np.concatenate(
+            [meta["features"] for meta in fmetas]
+        )
+
+        self.meta = meta
+        if verbose > 0:
+            print(f"loaded meta {self}")
 
         return self
 
@@ -625,7 +766,9 @@ class AMData:
                     with open(meta_out.resolve(), "r") as file:
                         existing = json.load(file)
                 else:
-                    raise ValueError(f"File type {meta_out.suffix} not supported")
+                    raise ValueError(
+                        f"File type {meta_out.suffix} not supported"
+                    )
                 if name not in existing.keys():
                     existing[name] = meta[name]
                 else:
@@ -691,7 +834,7 @@ class AMData:
         json: bool = True,
         name: str | None = None,
         verbose: int = 1,
-    ) -> None:
+    ):
 
         feature_meta = self.meta.copy()
         feature_meta["features"] = [feature]
@@ -726,7 +869,7 @@ class AMData:
         json: bool = True,
         name: str | None = None,
         verbose: int = 0,
-    ) -> None:
+    ):
 
         self._check_meta_validity(array=self.array, meta=self.meta)
 
@@ -750,7 +893,7 @@ class AMData:
         json: bool = True,
         name: str | None = None,
         verbose: int = 0,
-    ) -> None:
+    ):
 
         self._check_meta_validity(array=self.array, meta=self.meta)
 

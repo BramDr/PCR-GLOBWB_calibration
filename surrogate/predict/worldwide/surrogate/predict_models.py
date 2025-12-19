@@ -2,9 +2,9 @@ import pathlib as pl
 
 from nn.SurrogateModel import SurrogateModel
 from utils.data.AMData import AMData
-from predict.utils.SRModelDataPredicter import SRModelDataPredicter
-from predict.utils.load_directories import load_directories
-from predict.worldwide.utils.load_ancillary import load_ancillary
+from predict.utils.SRModelPredicter import SRModelPredicter
+from utils.load_data.load_ancillary import load_ancillary
+from utils.load_data.load_tensors import load_tensors
 
 prepare_dir = pl.Path("../../../prepare/worldwide/saves")
 landsurface_setup_dir = pl.Path("../../../setup/worldwide/landsurface/saves")
@@ -15,9 +15,8 @@ landsurface_out_dir = pl.Path("landsurface/saves")
 routing_out_dir = pl.Path("routing/saves")
 functions_subdir = pl.Path("functions")
 gpu = 0
-nslices = 10
 
-sample_size = 32
+sample_size = 128
 sequence_size = 256
 
 subsets = [d.stem for d in landsurface_setup_dir.iterdir() if d.is_dir()]
@@ -49,59 +48,61 @@ for subset in subsets:
     )
     details = details[subset]
 
-    # Load slices
-    samples_slices = []
-    nsamples = len(details["samples"])
-    nsamples_per_slice = nsamples // (nslices - 1)
-    for s in range(0, nsamples, nsamples_per_slice):
-        samples_slice = slice(s, s + nsamples_per_slice)
-        samples_slices.append(samples_slice)
-
     function = functions[0]
     for function in functions:
         print(f"function: {function}")
 
-        if subset == "test":
-            continue
-        if subset == "train" and function == "lin_ilin":
+        all_exist = True
+        out_subset_dir = landsurface_out_dir / subset
+        out_functions_dir = out_subset_dir / functions_subdir
+        out_function_dir = out_functions_dir / function
+        out_dataset_dir = out_function_dir / "output"
+        for feature in landsurface_model.output_features:
+            array_file = out_dataset_dir / f"{feature}.npy"
+            meta_file = out_dataset_dir / f"{feature}_meta.json"
+            if not array_file.exists() or not meta_file.exists():
+                all_exist = False
+                break
+        out_subset_dir = routing_out_dir / subset
+        out_functions_dir = out_subset_dir / functions_subdir
+        out_function_dir = out_functions_dir / function
+        out_dataset_dir = out_function_dir / "output"
+        for feature in routing_model.output_features:
+            array_file = out_dataset_dir / f"{feature}.npy"
+            meta_file = out_dataset_dir / f"{feature}_meta.json"
+            if not array_file.exists() or not meta_file.exists():
+                all_exist = False
+                break
+        if all_exist:
+            print("exists, skipping")
             continue
 
-        # Load landsurface data
-        landsurface_x_directory = load_directories(
+        # Load landsurface x data
+        landsurface_x, landsurface_x_meta = load_tensors(
             setup_dir=landsurface_setup_dir,
             dataset="input",
+            features=landsurface_model.input_features,
+            transformers=landsurface_model.input_transformers,
             subsets=[subset],
             function=function,
         )
-        landsurface_x_directory = landsurface_x_directory[subset]
+        landsurface_x = landsurface_x[subset]
+        landsurface_x_meta = landsurface_x_meta[subset]
 
-        # Load routing data
-        routing_x_directory = load_directories(
+        # Load routing x data
+        routing_x, routing_x_meta = load_tensors(
             setup_dir=routing_setup_dir,
             dataset="input",
+            features=routing_model.input_features,
+            transformers=routing_model.input_transformers,
             subsets=[subset],
             function=function,
         )
-        routing_x_directory = routing_x_directory[subset]
-
-        # Load landsurface meta
-        data = AMData().load(
-            directories=[landsurface_x_directory],
-            features=[landsurface_model.input_features[0]],
-        )
-        landsurface_x_meta = data.meta
-        del data
-
-        # Load routing meta
-        data = AMData().load(
-            directories=[routing_x_directory],
-            features=[routing_model.input_features[0]],
-        )
-        routing_x_meta = data.meta
-        del data
+        routing_x = routing_x[subset]
+        routing_x_meta = routing_x_meta[subset]
 
         # Setup predicter
-        predicter = SRModelDataPredicter(
+        predicter = SRModelPredicter(
             landsurface_model=landsurface_model,
             routing_model=routing_model,
             sample_size=sample_size,
@@ -113,14 +114,9 @@ for subset in subsets:
 
         # Predict
         ys = predicter.run(
-            landsurface_x_features=landsurface_model.input_features,
-            landsurface_x_transformers=landsurface_model.input_transformers.values(),
-            landsurface_x_directory=landsurface_x_directory,
-            routing_x_features=routing_model.input_features,
-            routing_x_transformers=routing_model.input_transformers.values(),
-            routing_x_directory=routing_x_directory,
+            landsurface_x=landsurface_x,
+            routing_x=routing_x,
             details=details,
-            samples_slices=samples_slices,
             verbose=2,
         )
         landsurface_y = ys["landsurface_y"]
@@ -178,3 +174,4 @@ for subset in subsets:
         del routing_cell
         del landsurface_y_meta
         del routing_y_meta
+        del data

@@ -7,10 +7,10 @@ import torch.optim as optim
 
 from nn.TransferModel import TransferModel
 from nn.SurrogateModel import SurrogateModel
-from train.utils.TSRModelDataTrainer import TSRModelDataTrainer
-from train.utils.load_transformers import load_transformers
-from predict.utils.load_directories import load_directories
-from train.worldwide.utils.load_ancillary import load_ancillary
+from train.utils.TSRModelTrainer import TSRModelTrainer
+from utils.load_data.load_transformers import load_transformers
+from utils.load_data.load_tensors import load_tensors
+from utils.load_data.load_ancillary import load_ancillary
 
 prepare_dir = pl.Path("../../prepare/worldwide/saves")
 input_dir = pl.Path("../../setup/input/transfer")
@@ -19,8 +19,12 @@ landsurface_setup_dir = pl.Path("../../setup/worldwide/landsurface/saves")
 routing_setup_dir = pl.Path("../../setup/worldwide/routing/saves")
 landsurface_train_dir = pl.Path("../../train/landsurface/saves")
 routing_train_dir = pl.Path("../../train/routing/saves")
-landsurface_predict_dir = pl.Path("../../predict/worldwide/surrogate/landsurface/saves")
-routing_predict_dir = pl.Path("../../predict/worldwide/surrogate/routing/saves")
+landsurface_predict_dir = pl.Path(
+    "../../predict/worldwide/surrogate/landsurface/saves"
+)
+routing_predict_dir = pl.Path(
+    "../../predict/worldwide/surrogate/routing/saves"
+)
 transform_dir = pl.Path("../../transform/transfer/saves")
 out_dir = pl.Path("saves")
 functions_subdir = pl.Path("functions")
@@ -28,15 +32,22 @@ gpu = 0
 seed = 19920223
 nepochs = 30
 step_size_up = 5
-nslices = 20
 
 sample_size = 32
 sequence_size = 256
 n_linear = 2
 hidden_size = 512
-dropout_rate = 0.4
+dropout_rate = 0.6
 learning_rate = 1e-4
 transformer_type = "standard"
+
+landsurface_ytrue_features = [
+    "evapotranspiration",
+    "upper_storage_anomaly",
+    "total_water_thickness_anomaly",
+    "snow_water_equivalent_active",
+]
+routing_ytrue_features = ["discharge_flux"]
 
 in_features_file = input_dir / "features_input.csv"
 in_features = pd.read_csv(in_features_file, na_filter=False)
@@ -49,7 +60,7 @@ out_features = out_features.replace({np.nan: ""})
 out_features = out_features["feature"].to_numpy(dtype=str)
 
 subset = "train"
-setup_subset_dir = transfer_setup_dir / subset
+setup_subset_dir = landsurface_setup_dir / subset
 setup_functions_dir = setup_subset_dir / functions_subdir
 functions = [d.stem for d in setup_functions_dir.iterdir() if d.is_dir()]
 functions = sorted(functions)
@@ -73,18 +84,6 @@ for param in routing_model.parameters():
 # Load details
 detailss = load_ancillary(prepare_dir=prepare_dir)
 
-# Load slices
-samples_slicess = {}
-for subset in detailss.keys():
-    details = detailss[subset]
-    nsamples = len(details["samples"])
-    nsamples_per_slice = nsamples // (nslices - 1)
-    samples_slices = []
-    for s in range(0, nsamples, nsamples_per_slice):
-        samples_slice = slice(s, s + nsamples_per_slice)
-        samples_slices.append(samples_slice)
-    samples_slicess[subset] = samples_slices
-
 # Load x transformers
 x_transformers = load_transformers(
     transform_dir=transform_dir,
@@ -101,41 +100,65 @@ y_transformers = load_transformers(
     features=out_features,
 )
 
-# Load transfer x data
-transfer_x_directory = load_directories(
-    setup_dir=transfer_setup_dir,
-    dataset="input",
-)
-
 function = functions[0]
 for function in functions:
     print(f"function: {function}")
 
+    state_out = out_dir / functions_subdir / function / "state_dict.pt"
+    model_out = out_dir / functions_subdir / function / "model_meta.pkl"
+    if state_out.exists() and model_out.exists():
+        print("exists, skipping")
+        continue
+
+    # Load transfer x data
+    transfer_xs, _ = load_tensors(
+        setup_dir=transfer_setup_dir,
+        dataset="input",
+        features=in_features,
+        transformers=x_transformers,
+        function=function,
+    )
+
     # Load landsurface x data
-    landsurface_x_directory = load_directories(
+    landsurface_xs, _ = load_tensors(
         setup_dir=landsurface_setup_dir,
         dataset="input",
+        features=landsurface_model.input_features,
+        transformers=landsurface_model.input_transformers,
         function=function,
     )
 
     # Load routing x data
-    routing_x_directory = load_directories(
+    routing_xs, _ = load_tensors(
         setup_dir=routing_setup_dir,
         dataset="input",
+        features=routing_model.input_features,
+        transformers=routing_model.input_transformers,
         function=function,
     )
 
     # Load landsurface ytrue data
-    landsurface_ytrue_directory = load_directories(
+    landsurface_ytrue_transformers = {
+        k: landsurface_model.output_transformers[k]
+        for k in landsurface_ytrue_features
+    }
+    landsurface_ytrues, _ = load_tensors(
         setup_dir=landsurface_predict_dir,
         dataset="output",
+        features=landsurface_ytrue_features,
+        transformers=landsurface_ytrue_transformers,
         function=function,
     )
 
     # Load routing ytrue data
-    routing_ytrue_directory = load_directories(
+    routing_ytrue_transformers = {
+        k: routing_model.output_transformers[k] for k in routing_ytrue_features
+    }
+    routing_ytrues, _ = load_tensors(
         setup_dir=routing_predict_dir,
         dataset="output",
+        features=routing_ytrue_features,
+        transformers=routing_ytrue_transformers,
         function=function,
     )
 
@@ -155,7 +178,9 @@ for function in functions:
 
     # Setup loss, optimizer and scheduler
     loss_fn = nn.MSELoss()
-    optimizer = optim.Adam(params=transfer_model.parameters(), lr=learning_rate)
+    optimizer = optim.Adam(
+        params=transfer_model.parameters(), lr=learning_rate
+    )
     scheduler = optim.lr_scheduler.CyclicLR(
         optimizer=optimizer,
         base_lr=learning_rate * 1e-1,
@@ -165,19 +190,22 @@ for function in functions:
     )
 
     # Setup trainer
-    trainer = TSRModelDataTrainer(
+    trainer = TSRModelTrainer(
         transfer_model=transfer_model,
         landsurface_model=landsurface_model,
         routing_model=routing_model,
         sample_size=sample_size,
         sequence_size=sequence_size,
-        spinup_steps=1,
+        gpu_sample_size=512,
+        spinup_steps=4,
         derive_discharge=True,
         integrate_surrogate=True,
         integrate_transfer=True,
         loss_fn=loss_fn,
         optimizer=optimizer,
         scheduler=scheduler,
+        landsurface_ytrue_features=landsurface_ytrue_features,
+        routing_ytrue_features=routing_ytrue_features,
         gpu=gpu,
     )
 
@@ -187,31 +215,19 @@ for function in functions:
         best_model,
     ) = trainer.run(
         nepochs=nepochs,
-        transfer_x_features=in_features.tolist(),
-        transfer_x_transformers=x_transformers.values(),
-        landsurface_x_features=landsurface_model.input_features,
-        landsurface_x_transformers=landsurface_model.input_transformers.values(),
-        landsurface_ytrue_features=landsurface_model.output_features,
-        landsurface_ytrue_transformers=landsurface_model.output_transformers.values(),
-        routing_x_features=routing_model.input_features,
-        routing_x_transformers=routing_model.input_transformers.values(),
-        routing_ytrue_features=routing_model.output_features,
-        routing_ytrue_transformers=routing_model.output_transformers.values(),
-        train_transfer_x_directory=transfer_x_directory["train"],
-        train_landsurface_x_directory=landsurface_x_directory["train"],
-        train_landsurface_ytrue_directory=landsurface_ytrue_directory["train"],
-        train_routing_x_directory=routing_x_directory["train"],
-        train_routing_ytrue_directory=routing_ytrue_directory["train"],
+        train_transfer_x=transfer_xs["train"],
+        train_landsurface_x=landsurface_xs["train"],
+        train_routing_x=routing_xs["train"],
+        train_landsurface_ytrue=landsurface_ytrues["train"],
+        train_routing_ytrue=routing_ytrues["train"],
         train_details=detailss["train"],
-        train_samples_slices=samples_slicess["train"],
-        validate_transfer_x_directory=transfer_x_directory["validate"],
-        validate_landsurface_x_directory=landsurface_x_directory["validate"],
-        validate_landsurface_ytrue_directory=landsurface_ytrue_directory["validate"],
-        validate_routing_x_directory=routing_x_directory["validate"],
-        validate_routing_ytrue_directory=routing_ytrue_directory["validate"],
+        validate_transfer_x=transfer_xs["validate"],
+        validate_landsurface_x=landsurface_xs["validate"],
+        validate_routing_x=routing_xs["validate"],
+        validate_landsurface_ytrue=landsurface_ytrues["validate"],
+        validate_routing_ytrue=routing_ytrues["validate"],
         validate_details=detailss["validate"],
-        validate_samples_slices=samples_slicess["validate"],
-        verbose=2,
+        verbose=1,
     )
     print(f"best_loss: {best_loss}")
 

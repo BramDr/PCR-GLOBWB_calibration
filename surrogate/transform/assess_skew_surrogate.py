@@ -3,10 +3,7 @@ import pathlib as pl
 from transform.utils.assess_dataset_skew import assess_dataset_skew
 
 save_dirs = [
-    # pl.Path("landsurface/saves"),
-    # pl.Path("river/saves"),
-    # pl.Path("lake/saves"),
-    # pl.Path("reservoir/saves"),
+    pl.Path("landsurface/saves"),
     pl.Path("routing/saves"),
 ]
 out_dir = pl.Path(".")

@@ -20,20 +20,6 @@ out_dir = pl.Path("functions")
 dataset = "output"
 seed = 19920223
 
-params = [
-    "baseflow_exponent",
-    "KSat1",
-    "KSat2",
-    "poreSizeBeta1",
-    "poreSizeBeta2",
-    "recessionCoeff",
-    "degreeDayFactor",
-    "snowWaterHoldingCap",
-    "refreezingCoeff",
-    "arnoBeta",
-    "manningsN",
-]
-
 functions = {
     "lin_lin": (
         lin_fn,
@@ -56,54 +42,21 @@ functions = {
     "lin_root_iroot": (lin_fn, root_fn, iroot_fn),
 }
 
-features_file = input_dir / f"features_input.csv"
-features_df = pd.read_csv(features_file, na_filter=False)
-features_df = features_df.replace({np.nan: ""})
+in_features_file = input_dir / "features_input.csv"
+in_features = pd.read_csv(in_features_file, na_filter=False)
+in_features = in_features.replace({np.nan: ""})
+in_features = in_features["feature"].to_numpy(dtype=str)
 
-class_features = features_df.loc[features_df["classification"] != ""].copy()
-class_features["classification_feature"] = (
-    class_features["sector"] + "_classification"
-)
-class_features = {
-    f: class_features.loc[class_features["classification_feature"] == f]
-    for f in class_features["classification_feature"].unique()
-}
-
-value_features = features_df.loc[features_df["classification"] == ""].copy()
-value_features = value_features.drop(columns=["classification"])
-for classification in class_features.keys():
-    sector = classification.split("_")[0]
-    class_df = {
-        "sector": sector,
-        "name": "classification",
-        "postfix": "",
-        "temporal": "",
-        "spatial": "avg",
-        "feature": classification,
-        "units": "-",
-    }
-    class_df = pd.DataFrame([class_df])
-    value_features = pd.concat(
-        [value_features, class_df],
-        ignore_index=True,
-    )
-
-features = value_features["feature"].values
+out_features_file = input_dir / "features_output.csv"
+out_features = pd.read_csv(out_features_file, na_filter=False)
+out_features = out_features.replace({np.nan: ""})
+out_features = out_features["feature"].to_numpy(dtype=str)
 
 feature_limits = {}
 
-feature = features[0]
-for feature in features:
+feature = in_features[0]
+for feature in in_features:
     print(f"feature: {feature}")
-
-    if "_classification" in feature:
-        class_feature = class_features[feature]
-        feature_limits[feature] = (
-            np.int8(0),
-            np.int8(class_feature["classification"].max()),
-        )
-        continue
-
     data = AMData().load(directories=[world_dir], features=[feature])
     array = data.array
     array_min = np.min(array)
@@ -112,29 +65,29 @@ for feature in features:
 
 np.random.seed(seed)
 
-param = params[0]
-for param in params:
-    print(f"param: {param}")
+parameter = out_features[0]
+for parameter in out_features:
+    print(f"parameter: {parameter}")
 
     function, classes = next(iter(functions.items()))
     for function, classes in functions.items():
         print(f"function: {function}")
 
         out_function_dir = out_dir / function
-        function_out = out_function_dir / f"{param}_func.pkl"
+        function_out = out_function_dir / f"{parameter}_func.pkl"
 
         nparams = len(classes)
         weights = np.random.uniform(0.0, 1.0, nparams)
         weights /= np.sum(weights)
         exponents = np.random.randint(2, 4, nparams)
         bases = np.random.randint(2, 4, nparams)
-        ffeatures = np.random.choice(features, nparams)
-        ffeature_limits = [feature_limits[f] for f in ffeatures]
+        features = np.random.choice(in_features, nparams)
+        limits = [feature_limits[f] for f in features]
 
         function_instance = combined_fn(
             classes=classes,
-            features=ffeatures,
-            limits=ffeature_limits,
+            features=features,
+            limits=limits,
             weights=weights,
             exponents=exponents,
             bases=bases,

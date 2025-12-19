@@ -4,7 +4,9 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
-limits_file = pl.Path("../../limits.csv")
+limits_file = pl.Path(
+    "../../../../../surrogate/prepare/input/parameters/limits.csv"
+)
 out_dir = pl.Path(".")
 resolution = 1 / 12  # 5 arc-minutes
 
@@ -31,6 +33,8 @@ np.random.seed(19920223)
 
 variable = variables[0]
 for variable in variables:
+    print(f"variable: {variable}")
+
     value_min = limits.loc[variable, "min"]
     value_max = limits.loc[variable, "max"]
     value_distribution = limits.loc[variable, "distribution"]
@@ -54,11 +58,13 @@ for variable in variables:
 
     value_array = value_min + rand_array * (value_max - value_min)
 
-    plt.hist(value_array.flatten(), bins=32)
-    plt.title(variable)
-    plt.show()
+    # plt.hist(value_array.flatten(), bins=32)
+    # plt.title(variable)
+    # plt.show()
 
     pcrmap = pcr.numpy2pcr(pcr.Scalar, value_array, np.nan)
     # pcr.aguila(pcrmap)
 
-    pcr.report(pcrmap, str(out_dir / f"{variable}_artificial.map"))
+    pcrmap_out = out_dir / f"{variable}_artificial.map"
+    pcrmap_out.parent.mkdir(parents=True, exist_ok=True)
+    pcr.report(pcrmap, str(pcrmap_out))

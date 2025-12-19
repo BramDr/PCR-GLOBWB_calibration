@@ -8,7 +8,7 @@ from utils.data.AMData import AMData
 def _correct_fixed(
     feature: str,
     name: str,
-    value,
+    value: float,
     save_dir: pl.Path,
     ldd: pd.DataFrame,
 ) -> AMData:
@@ -56,43 +56,19 @@ def _correct_replace(
     return data
 
 
-def _correct_flux(
+def _correct_flux_mean(
     feature: str,
     name: str,
     save_dir: pl.Path,
     ldd: pd.DataFrame,
-    area_dataset_dir: pl.Path,
-    area_feature: str,
-    area_sum_feature: str,
 ) -> AMData:
-    data = AMData().load(
-        directories=[save_dir],
-        features=[feature],
+    return _correct_fixed(
+        feature=feature,
         name=name,
+        value=0.0,
+        save_dir=save_dir,
+        ldd=ldd,
     )
-    array = data.array
-    meta = data.meta
-
-    data = AMData().load(
-        directories=[area_dataset_dir],
-        features=[area_feature],
-        name=name,
-    )
-    area = data.array
-    data = AMData().load(
-        directories=[area_dataset_dir],
-        features=[area_sum_feature],
-        name=name,
-    )
-    area_sum = data.array
-
-    fraction = area / area_sum
-
-    selection = (ldd["waterbody_id"] > 0) & (~ldd["waterbody_out"])
-    array[:, selection, :] = array[:, selection, :] * fraction[:, selection, :]
-
-    data = AMData(meta=meta, array=array)
-    return data
 
 
 def correct_data(
@@ -100,13 +76,11 @@ def correct_data(
     save_dir: pl.Path,
     out_dir: pl.Path,
     dataset: str,
-    area_feature: str,
-    area_sum_feature: str,
     fixed_features: dict[str, float] = {},
     replace_features: dict[str, str] = {},
-    patterns: list[str] | None = None,
+    patterns: list[pl.Path] | None = None,
     verbose: int = 1,
-) -> None:
+):
 
     save_dataset_dirs = save_dir.rglob(f"{dataset}/")
     save_dataset_dirs = sorted(save_dataset_dirs)
@@ -118,20 +92,22 @@ def correct_data(
     for save_dataset_dir in save_dataset_dirs:
         dataset_dir = save_dataset_dir.relative_to(save_dir)
         if patterns is not None:
-            if not any(pattern in str(dataset_dir) for pattern in patterns):
+            if not any(str(p) in str(dataset_dir) for p in patterns):
                 continue
         if verbose > 0:
             print(f"dataset_dir: {dataset_dir}")
 
         out_dataset_dir = out_dir / dataset_dir
 
-        parts = dataset_dir.parts
-        area_dataset_dir = save_dir / parts[0] / "input"
-
-        features = [f.stem for f in save_dataset_dir.rglob("*.npz")]
+        features = [
+            f.stem
+            for f in save_dataset_dir.rglob("*.npz")
+            if not f.is_symlink()
+        ]
         features = sorted(set(features))
 
         flux_features = [f for f in features if f.endswith("_flux")]
+        mean_features = [f for f in features if f.endswith("_mean")]
 
         subset = dataset_dir.parts[0]
         prepare_subset_dir = prepare_dir / subset
@@ -145,13 +121,15 @@ def correct_data(
 
         station = stations[0]
         for station in stations:
-            print(f"station: {station}")
 
             station_cells = cells[cells["station"] == station]
             station_ldd = ldd.loc[station_cells.index]
 
             for feature, value in fixed_features.items():
                 feature_files = save_dataset_dir.rglob(f"{feature}.npz")
+                feature_files = [
+                    f for f in feature_files if not f.is_symlink()
+                ]
                 feature_files = sorted(feature_files)
                 if len(feature_files) == 0:
                     continue
@@ -170,6 +148,9 @@ def correct_data(
 
             for feature, replacement_feature in replace_features.items():
                 feature_files = save_dataset_dir.rglob(f"{feature}.npz")
+                feature_files = [
+                    f for f in feature_files if not f.is_symlink()
+                ]
                 feature_files = sorted(feature_files)
                 if len(feature_files) == 0:
                     continue
@@ -186,18 +167,18 @@ def correct_data(
                     name=str(station),
                 )
 
-            for feature in flux_features:
+            for feature in flux_features + mean_features:
                 feature_files = save_dataset_dir.rglob(f"{feature}.npz")
+                feature_files = [
+                    f for f in feature_files if not f.is_symlink()
+                ]
                 feature_files = sorted(feature_files)
                 if len(feature_files) == 0:
                     continue
 
-                data = _correct_flux(
+                data = _correct_flux_mean(
                     feature=feature,
                     name=str(station),
-                    area_feature=area_feature,
-                    area_sum_feature=area_sum_feature,
-                    area_dataset_dir=area_dataset_dir,
                     save_dir=save_dataset_dir,
                     ldd=station_ldd,
                 )

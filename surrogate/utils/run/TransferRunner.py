@@ -1,5 +1,4 @@
 import torch
-import numpy as np
 
 from utils.run.IRunner import IRunner
 from utils.types.TRANSFER_TYPES import TRANSFER_TYPES
@@ -10,10 +9,10 @@ class TransferRunner(ICombinedRunner):
 
     def __init__(
         self,
-        runners: dict[TRANSFER_TYPES, IRunner],
+        runners: dict[str, IRunner],
         integrate: bool = False,
         integrate_features: dict[str, dict[str, str]] = {},
-    ) -> None:
+    ):
         runners = {k.value: v for k, v in runners.items()}
         super().__init__(runners=runners)
 
@@ -38,18 +37,17 @@ class TransferRunner(ICombinedRunner):
             # Store integrate indices
             runner = self.runners[TRANSFER_TYPES.TRANSFEE.value]
             for key in self.integrate_features.keys():
-                ffeatures = self.integrate_features[key].keys()
-                tfeatures = self.integrate_features[key].values()
-
                 self.integrate_indices[key] = {}
 
+                ffeatures = self.integrate_features[key].keys()
+                tfeatures = self.integrate_features[key].values()
                 for ffeature, tfeature in zip(ffeatures, tfeatures):
                     tindex = runner.x_index(tfeature)
                     self.integrate_indices[key][ffeature] = tindex
 
         self.integrations = None
 
-    def initialize(self) -> None:
+    def initialize(self):
         super().initialize()
         self.integrations = {}
 
@@ -57,7 +55,7 @@ class TransferRunner(ICombinedRunner):
         self,
         prefix: str,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         super().on_runner_run(
             prefix=prefix,
             **kwargs,
@@ -71,25 +69,33 @@ class TransferRunner(ICombinedRunner):
     def store_integrate(
         self,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
+        # print("TransferRunner.store_integrate", kwargs.keys())
         assert len(self.integrations) == 0
 
         runner = self.runners[TRANSFER_TYPES.TRANSFER.value]
         for feature in self.transfer_features:
+            # print(f"feature {feature}")
             tensor = kwargs[feature]
+            # print(
+            #     f"tensor {tensor.shape} {tensor.min():.2f} {tensor.mean():.2f} {tensor.max():.2f}"
+            # )
             tensor = runner.detransform(
                 tensor=tensor,
                 feature=feature,
                 dataset="output",
                 **self.loader_kwargs,
             )
+            # print(
+            #     f"tensor {tensor.shape} {tensor.min():.2f} {tensor.mean():.2f} {tensor.max():.2f}"
+            # )
             self.integrations[feature] = tensor
 
     def before_runner_run(
         self,
         prefix: str,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         kwargs = super().before_runner_run(prefix=prefix, **kwargs)
         if not self.integrate:
             return kwargs
@@ -102,6 +108,7 @@ class TransferRunner(ICombinedRunner):
         self,
         **kwargs: torch.Tensor | None,
     ) -> dict[str, torch.Tensor | None]:
+        # print("TransferRunner.execute_integrate", kwargs.keys())
         assert len(self.integrations) > 0
 
         runner = self.runners[TRANSFER_TYPES.TRANSFEE.value]
@@ -115,13 +122,22 @@ class TransferRunner(ICombinedRunner):
             for ffeature, tfeature, tindex in zip(
                 ffeatures, tfeatures, tindices
             ):
+                # print(
+                #     f"key {key} ffeature {ffeature} tfeature {tfeature} tindex {tindex}"
+                # )
                 ftensor = self.integrations[ffeature]
+                # print(
+                #     f"ftensor {ftensor.shape} {ftensor.min():.2f} {ftensor.mean():.2f} {ftensor.max():.2f}"
+                # )
                 ftensor = runner.transform(
                     tensor=ftensor,
                     feature=tfeature,
                     dataset="input",
                     **self.loader_kwargs,
                 )
+                # print(
+                #     f"ftensor {ftensor.shape} {ftensor.min():.2f} {ftensor.mean():.2f} {ftensor.max():.2f}"
+                # )
                 ttensor[..., [tindex]] = ftensor[None, ...]
 
             kwargs[key] = ttensor

@@ -25,7 +25,7 @@ class ILoader(abc.ABC, Iterable[torch.Tensor], Sized):
         self,
         tensors: dict[str, torch.Tensor],
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         assert self.iter is None, "Already initialized"
 
         self.tensors = tensors

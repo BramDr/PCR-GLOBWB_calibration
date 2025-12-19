@@ -7,8 +7,8 @@ import torch.optim as optim
 
 from nn.TransferModel import TransferModel
 from train.utils.BatchModelTrainer import BatchModelTrainer
-from train.utils.load_transformers import load_transformers
-from train.utils.load_tensors import load_tensors
+from utils.load_data.load_transformers import load_transformers
+from utils.load_data.load_tensors import load_tensors
 
 input_dir = pl.Path("../../setup/input/transfer")
 setup_dir = pl.Path("../../setup/worldwide/transfer/saves")
@@ -59,17 +59,24 @@ y_transformers = load_transformers(
     features=out_features,
 )
 
-# Load x data
-xs, _ = load_tensors(
-    setup_dir=setup_dir,
-    dataset="input",
-    features=in_features,
-    transformers=x_transformers,
-)
-
 function = functions[0]
 for function in functions:
     print(f"function: {function}")
+
+    state_out = out_dir / functions_subdir / function / "state_dict.pt"
+    model_out = out_dir / functions_subdir / function / "model_meta.pkl"
+    if state_out.exists() and model_out.exists():
+        print("exists, skipping")
+        continue
+
+    # Load x data
+    xs, _ = load_tensors(
+        setup_dir=setup_dir,
+        dataset="input",
+        features=in_features,
+        transformers=x_transformers,
+        function=function,
+    )
 
     # Load ytrue data
     ytrues, _ = load_tensors(

@@ -6,7 +6,7 @@ import warnings
 import torch
 import numpy as np
 
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 from nn.functional.StandardTransformer import StandardTransformer
 
 
@@ -82,40 +82,45 @@ def torch_ilog_base_fn(x, base):
     return base**x - 1
 
 
-class SuperStandardTransformer(Transformer):
+class SuperStandardTransformer(ITransformer):
     def __init__(
         self,
-        small: float = 1e-10,
         exponent: float = 1.0,
         log: bool = False,
         base: float | None = None,
-    ) -> None:
+        minimum: float | bool = False,
+        maximum: float | bool = False,
+    ):
         super(SuperStandardTransformer, self).__init__()
 
         if exponent != 1.0 and log:
             raise ValueError("Cannot use exponent and log at the same time")
 
-        self.small = small
+        assert isinstance(minimum, (float, bool))
+        assert isinstance(maximum, (float, bool))
+        self.minimum = minimum
+        self.maximum = maximum
 
+        self.type = "standard"
         np_fn = empty_fn
         torch_fn = empty_fn
         np_ifn = empty_fn
         torch_ifn = empty_fn
 
         if exponent != 1.0:
+            self.type = "exp_standard"
             np_fn = partial(exponent_fn, exponent=exponent)
             torch_fn = partial(exponent_fn, exponent=exponent)
             np_ifn = partial(exponent_fn, exponent=1.0 / exponent)
             torch_ifn = partial(exponent_fn, exponent=1.0 / exponent)
 
         if log:
-            np_fn = np_log_fn
-            torch_fn = torch_log_fn
-            np_ifn = np_ilog_fn
-            torch_ifn = torch_ilog_fn
-
+            self.type = "log_standard"
             if base is None:
-                pass
+                np_fn = np_log_fn
+                torch_fn = torch_log_fn
+                np_ifn = np_ilog_fn
+                torch_ifn = torch_ilog_fn
             elif base == 2:
                 np_fn = np_log2_fn
                 torch_fn = torch_log2_fn
@@ -137,9 +142,49 @@ class SuperStandardTransformer(Transformer):
         self.np_ifn = np_ifn
         self.torch_ifn = torch_ifn
 
-        self.factor = None
-        self.total_min = None
         self.subtransformer = None
+        self.factor = None
+
+        if self.type != "standard":
+            if self.minimum is False:
+                # minimum is required for log and exp transforms
+                self.minimum = True
+
+    def _transform_range(self, data):
+
+        if self.minimum is not None or self.maximum is not None:
+            if isinstance(data, torch.Tensor):
+                data = torch.clip(data, min=self.minimum, max=self.maximum)
+            elif isinstance(data, np.ndarray):
+                data = np.clip(data, min=self.minimum, max=self.maximum)
+            else:
+                raise TypeError("Input must be torch.Tensor or np.ndarray")
+
+        if self.type != "standard":
+            assert self.minimum is not None
+            data = data - self.minimum
+            assert (data >= 0).all()
+
+        data = data * self.factor
+
+        return data
+
+    def _detransform_range(self, data):
+        data = data / self.factor
+
+        if self.type != "standard":
+            assert self.minimum is not None
+            data = data + self.minimum
+
+        if self.minimum is not None or self.maximum is not None:
+            if isinstance(data, torch.Tensor):
+                data = torch.clip(data, min=self.minimum, max=self.maximum)
+            elif isinstance(data, np.ndarray):
+                data = np.clip(data, min=self.minimum, max=self.maximum)
+            else:
+                raise TypeError("Input must be torch.Tensor or np.ndarray")
+
+        return data
 
     def fit(
         self, data: Union[np.ndarray, torch.Tensor]
@@ -152,12 +197,24 @@ class SuperStandardTransformer(Transformer):
             warnings.simplefilter("error")
 
             orig_data = data
+
+            if self.minimum is True:
+                self.minimum = data.min().item()
+            elif self.minimum is False:
+                self.minimum = None
+
+            if self.maximum is True:
+                self.maximum = data.max().item()
+            elif self.maximum is False:
+                self.maximum = None
+
+            assert isinstance(self.minimum, (float, int, type(None)))
+            assert isinstance(self.maximum, (float, int, type(None)))
+
             for factor_exponent in range(0, 10):
                 self.factor = 10**-factor_exponent
-                data = orig_data * self.factor
 
-                self.total_min = data.min().item()
-                data = data - self.total_min + self.small
+                data = self._transform_range(orig_data)
 
                 if isinstance(data, torch.Tensor):
                     data = self.torch_fn(data)
@@ -179,7 +236,9 @@ class SuperStandardTransformer(Transformer):
 
         self.state = {
             "subtransformer": self.subtransformer,
-            "total_min": self.total_min,
+            "type": self.type,
+            "minimum": self.minimum,
+            "maximum": self.maximum,
             "factor": self.factor,
         }
 
@@ -188,16 +247,10 @@ class SuperStandardTransformer(Transformer):
     def _transform(
         self, data: Union[np.ndarray, torch.Tensor]
     ) -> Union[np.ndarray, torch.Tensor]:
-        if (
-            self.total_min is None
-            or self.subtransformer is None
-            or self.factor is None
-        ):
+        if self.subtransformer is None or self.factor is None:
             raise ValueError("Transformer not fitted")
 
-        data = data * self.factor
-        data[data < self.total_min] = self.total_min
-        data = data - self.total_min + self.small
+        data = self._transform_range(data)
 
         if isinstance(data, torch.Tensor):
             data = self.torch_fn(data)
@@ -213,11 +266,7 @@ class SuperStandardTransformer(Transformer):
     def detransform(
         self, data: Union[np.ndarray, torch.Tensor]
     ) -> Union[np.ndarray, torch.Tensor]:
-        if (
-            self.total_min is None
-            or self.subtransformer is None
-            or self.factor is None
-        ):
+        if self.subtransformer is None or self.factor is None:
             raise ValueError("Transformer not fitted")
 
         output = self.subtransformer.detransform(data=data)
@@ -229,8 +278,6 @@ class SuperStandardTransformer(Transformer):
         else:
             raise TypeError("Input must be torch.Tensor or np.ndarray")
 
-        output = output - self.small + self.total_min
-        output[output < self.total_min] = self.total_min
-        output = output / self.factor
+        output = self._detransform_range(output)
 
         return output

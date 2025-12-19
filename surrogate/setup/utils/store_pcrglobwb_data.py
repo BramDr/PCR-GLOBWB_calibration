@@ -18,7 +18,7 @@ def store_pcrglobwb_data(
     area_file: Optional[pl.Path] = None,
     force_output: bool = False,
     verbose: int = 1,
-) -> None:
+):
 
     features = features_df["feature"].to_list()
     options = features_df["option"].to_list()

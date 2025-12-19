@@ -5,7 +5,7 @@ import abc
 import torch
 import numpy as np
 
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 
 class IModel(abc.ABC, torch.nn.Module):
@@ -22,12 +22,12 @@ class IModel(abc.ABC, torch.nn.Module):
 
     @property
     @abc.abstractmethod
-    def input_transformers(self) -> dict[str, Transformer]:
+    def input_transformers(self) -> dict[str, ITransformer]:
         pass
 
     @property
     @abc.abstractmethod
-    def output_transformers(self) -> dict[str, Transformer]:
+    def output_transformers(self) -> dict[str, ITransformer]:
         pass
 
     @abc.abstractmethod

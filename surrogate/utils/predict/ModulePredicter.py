@@ -7,14 +7,14 @@ from utils.predict.IPredicter import IPredicter
 
 class ModulePredicter(IPredicter):
 
-    def __init__(self, runner: IRunner) -> None:
+    def __init__(self, runner: IRunner):
         super().__init__()
 
         self.runner = runner
 
         self.indices = {}
 
-    def register_predict_features(self, features: list[str]) -> None:
+    def register_predict_features(self, features: list[str]):
         super().register_predict_features(features=features)
         self.runner.register_run_features(features=features)
         self.runner.register_run_hook(self.predict)
@@ -32,7 +32,7 @@ class ModulePredicter(IPredicter):
         hidden: torch.Tensor | None = None,
         cell: torch.Tensor | None = None,
         **kwargs: torch.Tensor | None
-    ) -> None:
+    ):
 
         ys = {f: y[..., [i]].cpu() for f, i in self.indices.items()}
         if "hidden" in self.predict_features:
@@ -44,7 +44,7 @@ class ModulePredicter(IPredicter):
 
         self.on_predict(**ys)
 
-    def run(self, verbose: int = 0, **kwargs: torch.Tensor | None) -> None:
+    def run(self, verbose: int = 0, **kwargs: torch.Tensor | None):
         self.runner.run(verbose=verbose, **kwargs)
 
     def transform(

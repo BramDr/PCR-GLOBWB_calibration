@@ -8,24 +8,24 @@ from utils.run.IRunner import IRunner
 
 
 class Hook(Protocol):
-    def __call__(loss: torch.Tensor) -> None: ...
+    def __call__(loss: torch.Tensor): ...
 
 
 class ITrainer(abc.ABC):
 
-    def __init__(self) -> None:
+    def __init__(self):
         self.hooks: Sequence[Hook] = []
 
-    def register_hook(self, hook: Hook) -> None:
+    def register_hook(self, hook: Hook):
         self.hooks.append(hook)
 
-    def deregister_hook(self, hook: Hook) -> None:
+    def deregister_hook(self, hook: Hook):
         self.hooks.remove(hook)
 
-    def set_optimize(self, optimize: bool) -> None:
+    def set_optimize(self, optimize: bool):
         self.optimize = optimize
 
-    def on_train(self, loss: torch.Tensor) -> None:
+    def on_train(self, loss: torch.Tensor):
         for hook in self.hooks:
             hook(loss=loss)
 
@@ -34,5 +34,5 @@ class ITrainer(abc.ABC):
         self,
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs,
-    ) -> None:
+    ):
         pass

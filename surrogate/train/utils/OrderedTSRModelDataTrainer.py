@@ -4,7 +4,7 @@ import torch
 
 from utils.load_data.DirectoryDataLoader import DirectoryDataLoader
 from utils.load_data.TensorDataLoader import TensorDataLoader
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 from train.utils.OrderedTSRModelTrainer import OrderedTSRModelTrainer
 
@@ -18,9 +18,9 @@ class OrderedTSRModelDataTrainer(OrderedTSRModelTrainer):
         landsurface_x_features: list[str],
         routing_x_features: list[str],
         ytrue_features: list[str],
-        transfer_x_transformers: list[Transformer],
-        landsurface_x_transformers: list[Transformer],
-        routing_x_transformers: list[Transformer],
+        transfer_x_transformers: list[ITransformer],
+        landsurface_x_transformers: list[ITransformer],
+        routing_x_transformers: list[ITransformer],
         ytrue_transformers: list[str],
         train_transfer_x_directory: list[pl.Path],
         train_landsurface_x_directory: list[pl.Path],
@@ -36,7 +36,7 @@ class OrderedTSRModelDataTrainer(OrderedTSRModelTrainer):
         validate_detailss: dict[str, torch.Tensor] | None = None,
         verbose: int = 0,
         distributed: bool = False,
-    ) -> None:
+    ):
 
         train_slices = []
         for orders in train_detailss["orders"].values():

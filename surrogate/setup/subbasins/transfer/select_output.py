@@ -14,6 +14,7 @@ dataset = "output"
 features_file = input_dir / f"features_{dataset}.csv"
 features = pd.read_csv(features_file, na_filter=False)
 features = features.replace({np.nan: ""})
+features = features["feature"].values
 
 world_functions_dir = world_dir / functions_subdir
 functions = [d.stem for d in world_functions_dir.iterdir() if d.is_dir()]
@@ -29,8 +30,8 @@ function = functions[0]
 for function in functions:
     print(f"function: {function}")
 
-    feature = features["feature"].values[-1]
-    for feature in features["feature"]:
+    feature = features[-1]
+    for feature in features:
         print(f"feature: {feature}")
 
         world_functions_dir = world_dir / functions_subdir

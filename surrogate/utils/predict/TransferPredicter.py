@@ -10,6 +10,6 @@ class TransferPredicter(ICombinedPredicter):
         self,
         predicters: dict[TRANSFER_TYPES, IPredicter],
         runner: TransferRunner,
-    ) -> None:
+    ):
         predicters = {k.value: v for k, v in predicters.items()}
         super().__init__(predicters=predicters, runner=runner)

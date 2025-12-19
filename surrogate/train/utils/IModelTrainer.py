@@ -8,6 +8,7 @@ import torch.nn as nn
 import torch.optim as optim
 import torch.optim.lr_scheduler as lr_scheduler
 import torch.distributed as dist
+import torch.nn.parallel as parallel
 
 from nn.IModel import IModel
 from utils.train.ITrainer import ITrainer
@@ -23,7 +24,7 @@ class IModelTrainer(abc.ABC):
         loss_fn: nn.Module,
         optimizer: optim.Optimizer,
         scheduler: lr_scheduler.LRScheduler | None = None,
-    ) -> None:
+    ):
 
         self.trainer = trainer
         self.validater = validater
@@ -33,6 +34,10 @@ class IModelTrainer(abc.ABC):
         self.optimizer = optimizer
         self.scheduler = scheduler
 
+        self.distributed = isinstance(
+            self.model, parallel.DistributedDataParallel
+        )
+
         self.trainer.register_hook(self.on_trainer_forward)
         self.validater.register_hook(self.on_validater_forward)
 
@@ -41,19 +46,19 @@ class IModelTrainer(abc.ABC):
         self.best_model = None
         self.best_loss = float("inf")
 
-    def on_trainer_forward(self, loss: torch.Tensor) -> None:
+    def on_trainer_forward(self, loss: torch.Tensor):
         self.train_losses.append(loss)
 
-    def on_validater_forward(self, loss: torch.Tensor) -> None:
+    def on_validater_forward(self, loss: torch.Tensor):
         self.validate_losses.append(loss)
 
-    def initialize(self, **kwargs) -> None:
+    def initialize(self, **kwargs):
         self.train_losses = []
         self.validate_losses = []
         self.best_model = None
         self.best_loss = float("inf")
 
-    def make_iterable(self, **kwargs) -> None:
+    def make_iterable(self, **kwargs):
         iterable_kwargs = {}
         for key, value in kwargs.items():
             if value is None:
@@ -226,7 +231,7 @@ class IModelTrainer(abc.ABC):
         validate_loss: float | None,
         loss: float,
         verbose: int = 0,
-    ) -> None:
+    ):
         # Report
         if verbose > 0:
             reporting = f"epoch: {epoch}, train loss: {train_loss:.2e}"
@@ -234,7 +239,9 @@ class IModelTrainer(abc.ABC):
                 reporting += f", validate loss: {validate_loss:.2e}"
             reporting += f", loss: {self.best_loss:.2e}"
             if self.scheduler is not None:
-                reporting += f", learn rate: {self.scheduler.get_last_lr()[0]:.2e}"
+                reporting += (
+                    f", learn rate: {self.scheduler.get_last_lr()[0]:.2e}"
+                )
             if self.best_loss == loss:
                 reporting += " *checkpoint*"
             print(reporting, flush=True)
@@ -249,9 +256,8 @@ class IModelTrainer(abc.ABC):
             dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]]
         ) = {},
         verbose: int = 0,
-        distributed: bool = False,
         **kwargs,
-    ) -> None:
+    ):
 
         self.initialize()
         kwargs = self.make_iterable(**kwargs)
@@ -288,10 +294,12 @@ class IModelTrainer(abc.ABC):
                 )
 
             # Register
-            if not distributed:
+            if not self.distributed:
                 loss, train_loss, validate_loss = self._register_loss()
             else:
-                loss, train_loss, validate_loss = self._register_loss_distributed()
+                loss, train_loss, validate_loss = (
+                    self._register_loss_distributed()
+                )
 
             # Report
             self._report(

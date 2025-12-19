@@ -13,7 +13,7 @@ class SequenceSuperTrainer(ISuperTrainer):
         runner: SequenceRunner,
         trainer: ITrainer,
         spinup_steps: int,
-    ) -> None:
+    ):
         super().__init__(runner=runner, trainer=trainer)
 
         self.spinup_steps = spinup_steps
@@ -36,7 +36,7 @@ class SequenceSuperTrainer(ISuperTrainer):
 
         raise NotImplementedError()
 
-    def on_trainer_train(self, loss: torch.Tensor) -> None:
+    def on_trainer_train(self, loss: torch.Tensor):
         self.step += 1
         if self.step < self.spinup_steps:
             loss = None
@@ -45,14 +45,14 @@ class SequenceSuperTrainer(ISuperTrainer):
                 root_trainer.set_optimize(True)
         super().on_trainer_train(loss)
 
-    def on_train(self) -> None:
+    def on_train(self):
         self.losses = [l for l in self.losses if l is not None]
         self.step = None
         super().on_train()
 
     def initialize(
         self, loader_kwargs: dict[str, torch.Tensor] = {}, **kwargs
-    ) -> None:
+    ):
         self.step = 0
         for root_trainer in self.root_trainers:
             root_trainer.set_optimize(False)

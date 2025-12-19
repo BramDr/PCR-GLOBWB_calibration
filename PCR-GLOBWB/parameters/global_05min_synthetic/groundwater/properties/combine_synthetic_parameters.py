@@ -8,7 +8,7 @@ save_dir = pl.Path("functions")
 out_dir = pl.Path("functions")
 dataset = "input"
 
-soil_file = (
+groundwater_file = (
     parameter_dir
     / "global_05min_release"
     / "groundwater"
@@ -25,12 +25,7 @@ function = functions[0]
 for function in functions:
     print(f"function: {function}")
 
-    soil_out = out_dir / function / soil_file.name
-    if soil_out.exists():
-        print("already exists")
-        continue
-
-    with xr.open_dataset(soil_file) as soil_ds:
+    with xr.open_dataset(groundwater_file) as groundwater_ds:
         pass
 
     param = params[0]
@@ -41,10 +36,13 @@ for function in functions:
         pcrmap = pcr.readmap(str(param_file))
         array = pcr.pcr2numpy(pcrmap, np.nan)
 
-        soil = soil_ds[param]
+        soil = groundwater_ds[param]
         soil.values = array
 
-    soil_tmp = soil_out.with_suffix(f".tmp{soil_out.suffix}")
-    soil_tmp.parent.mkdir(parents=True, exist_ok=True)
-    soil_ds.to_netcdf(soil_tmp)
-    soil_tmp.rename(soil_out)
+    groundwater_out = out_dir / function / groundwater_file.name
+    groundwater_tmp = groundwater_out.with_suffix(
+        f".tmp{groundwater_out.suffix}"
+    )
+    groundwater_tmp.parent.mkdir(parents=True, exist_ok=True)
+    groundwater_ds.to_netcdf(groundwater_tmp)
+    groundwater_tmp.rename(groundwater_out)

@@ -6,10 +6,7 @@ from transform.utils.store_dataset_transformers import (
 )
 
 setup_dirs = [
-    # pl.Path("../setup/landsurface/saves"),
-    # pl.Path("../setup/river/saves"),
-    # pl.Path("../setup/lake/saves"),
-    # pl.Path("../setup/reservoir/saves"),
+    pl.Path("../setup/landsurface/saves"),
     pl.Path("../setup/routing/saves"),
 ]
 save_dir = pl.Path(".")
@@ -17,12 +14,7 @@ out_dir = pl.Path(".")
 transformer_types = [
     "standard",
     "sqrt_standard",
-    "sq_standard",
-    "curt_standard",
-    "cu_standard",
     "log_standard",
-    "log10_standard",
-    "log2_standard",
 ]
 
 setup_dir = setup_dirs[0]

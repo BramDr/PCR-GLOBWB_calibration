@@ -5,5 +5,5 @@ from utils.run.OrderRunner import OrderRunner
 
 class OrderPredicter(ISuperPredicter):
 
-    def __init__(self, predicter: IPredicter, runner: OrderRunner) -> None:
+    def __init__(self, predicter: IPredicter, runner: OrderRunner):
         super().__init__(predicter=predicter, runner=runner)

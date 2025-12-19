@@ -3,11 +3,11 @@ from typing import Optional, Sequence
 import pathlib as pl
 import pickle
 
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 
 class TData:
-    def __init__(self, transformers: Optional[dict[str, Transformer]] = None):
+    def __init__(self, transformers: Optional[dict[str, ITransformer]] = None):
         self.transformers = transformers
 
     def _load_transformer_feature(
@@ -15,7 +15,7 @@ class TData:
         feature: str,
         directory: pl.Path,
         verbose: int = 1,
-    ) -> Transformer:
+    ) -> ITransformer:
         transformer_file = directory / f"{feature}_transformer.pkl"
         if not transformer_file.exists():
             raise FileNotFoundError(

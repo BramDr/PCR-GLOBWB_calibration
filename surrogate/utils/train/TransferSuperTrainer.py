@@ -10,6 +10,6 @@ class TransferSuperTrainer(ICombinedTrainer):
         self,
         runner: TransferRunner,
         trainers: dict[TRANSFER_TYPES, ITrainer],
-    ) -> None:
+    ):
         trainers = {k.value: v for k, v in trainers.items()}
         super().__init__(runner=runner, trainers=trainers)

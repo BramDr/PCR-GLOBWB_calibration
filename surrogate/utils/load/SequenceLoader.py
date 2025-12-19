@@ -21,7 +21,7 @@ class SequenceLoader(ILoader):
         self,
         tensors: dict[str, torch.Tensor],
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         assert self.iter is None, "Already initialized"
 
         self.tensors = tensors

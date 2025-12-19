@@ -25,11 +25,6 @@ function = functions[0]
 for function in functions:
     print(f"function: {function}")
 
-    soil_out = out_dir / function / soil_file.name
-    if soil_out.exists():
-        print("already exists")
-        continue
-
     with xr.open_dataset(soil_file) as soil_ds:
         pass
 
@@ -44,6 +39,7 @@ for function in functions:
         soil = soil_ds[param]
         soil.values = array
 
+    soil_out = out_dir / function / soil_file.name
     soil_tmp = soil_out.with_suffix(f".tmp{soil_out.suffix}")
     soil_tmp.parent.mkdir(parents=True, exist_ok=True)
     soil_ds.to_netcdf(soil_tmp)

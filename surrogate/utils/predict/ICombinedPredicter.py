@@ -14,7 +14,7 @@ class ICombinedPredicter(IPredicter, abc.ABC):
         self,
         runner: TransferRunner,
         predicters: dict[str, IPredicter],
-    ) -> None:
+    ):
         super().__init__()
 
         self.runner = runner
@@ -35,7 +35,7 @@ class ICombinedPredicter(IPredicter, abc.ABC):
 
     def register_predict_features(
         self, features: list[str], **kwargs: torch.Tensor
-    ) -> None:
+    ):
         subfeatures = [
             f
             for f in features
@@ -57,14 +57,14 @@ class ICombinedPredicter(IPredicter, abc.ABC):
             if len(subfeatures) > 0:
                 predicter.register_predict_features(features=subfeatures)
 
-    def initialize(self) -> None:
+    def initialize(self):
         self.predict_samples = {}
 
     def on_predicter_predict(
         self,
         prefix: str,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         subfeatures = [
             f.removeprefix(prefix)
             for f in self.predict_features
@@ -75,7 +75,7 @@ class ICombinedPredicter(IPredicter, abc.ABC):
         if len(self.predict_samples) == len(self.predicters):
             self.on_predict()
 
-    def on_predict(self) -> None:
+    def on_predict(self):
         predicts = {
             f"{p}{n}": t
             for p, d in self.predict_samples.items()
@@ -84,7 +84,7 @@ class ICombinedPredicter(IPredicter, abc.ABC):
         self.predict_samples = None
         super().on_predict(**predicts)
 
-    def run(self, verbose: int = 0, **kwargs: torch.Tensor | None) -> None:
+    def run(self, verbose: int = 0, **kwargs: torch.Tensor | None):
         self.runner.run(verbose=verbose, **kwargs)
 
     def transform(

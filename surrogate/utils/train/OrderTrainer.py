@@ -15,7 +15,7 @@ class OrderTrainer(ITrainer):
         train_feature: str,
         optimizer: optim.Optimizer | None = None,
         retaining_graph: bool = False,
-    ) -> None:
+    ):
         super().__init__()
 
         self.runner = runner
@@ -35,7 +35,7 @@ class OrderTrainer(ITrainer):
         self.ytrue = None
         self.orders = None
 
-    def train(self, **kwargs) -> None:
+    def train(self, **kwargs):
 
         y = kwargs[self.train_feature]
         if self.device is None:
@@ -70,7 +70,7 @@ class OrderTrainer(ITrainer):
         ytrue: torch.Tensor,
         loader_kwargs: dict[str, torch.Tensor],
         **kwargs,
-    ) -> None:
+    ):
         self.orders = loader_kwargs["orders"]
         self.ytrue = ytrue
         if self.device is not None:

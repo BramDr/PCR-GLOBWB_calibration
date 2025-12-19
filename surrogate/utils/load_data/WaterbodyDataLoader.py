@@ -8,7 +8,7 @@ from utils.types.WATERBODY_TYPES import WATERBODY_TYPES
 from utils.load_data.TensorDataLoader import TensorDataLoader
 from utils.load_data.IDataLoader import IDataLoader
 from utils.data.AMData import AMData
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 
 class WaterbodyDataLoader(TensorDataLoader):
@@ -17,7 +17,7 @@ class WaterbodyDataLoader(TensorDataLoader):
         self,
         data_loader: IDataLoader,
         transformers: (
-            dict[WATERBODY_TYPES, Sequence[Transformer]] | None
+            dict[WATERBODY_TYPES, Sequence[ITransformer]] | None
         ) = None,
         waterbody_types: torch.Tensor | None = None,
     ):

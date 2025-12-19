@@ -13,7 +13,7 @@ def generate_data(
     dataset: str,
     patterns: list[pl.Path] | None = None,
     verbose: int = 1,
-) -> None:
+):
 
     features_file = input_dir / f"features_{dataset}.csv"
     features = pd.read_csv(features_file, na_filter=False)
@@ -56,18 +56,36 @@ def generate_data(
             else:
                 base_feature = feature.replace("_mean", "_flux")
 
+            has_names = False
+            names = [None]
             base_feature_files = save_dataset_dir.rglob(f"{base_feature}*.npz")
             base_feature_files = sorted(base_feature_files)
-
-            names = [None]
             if len(base_feature_files) > 0:
+                has_names = True
                 names = []
                 for base_feature_file in base_feature_files:
                     with np.load(base_feature_file) as data:
                         names += list(data.keys())
                 names = sorted(set(names))
 
-            if names[0] is None:
+            # Check if exists
+            if not has_names:
+                feature_out = out_dataset_dir / f"{feature}.npy"
+                if feature_out.exists():
+                    if verbose > 0:
+                        print(f"{feature_out} exists, skipping")
+                    continue
+            else:
+                feature_out = out_dataset_dir / f"{feature}.npz"
+                if feature_out.exists():
+                    with np.load(feature_out) as d:
+                        if all(n in d for n in names):
+                            if verbose > 0:
+                                print(f"{feature_out} exists, skipping")
+                            continue
+
+            # Load area
+            if not has_names:
                 area_data = AMData().load(
                     directories=[save_dataset_dir.parent / "input"],
                     features=["routing_area_sum_agg"],
@@ -75,20 +93,22 @@ def generate_data(
                 area = area_data.array
 
             for name in names:
-                data = AMData().load(
-                    directories=[save_dataset_dir],
-                    features=[base_feature],
-                    name=name,
-                )
-                print(data)
 
-                if name is not None:
+                # Load area
+                if has_names:
                     area_data = AMData().load(
                         directories=[save_dataset_dir.parent / "input"],
                         features=["routing_area_sum_agg"],
                         name=name,
                     )
                     area = area_data.array
+
+                data = AMData().load(
+                    directories=[save_dataset_dir],
+                    features=[base_feature],
+                    name=name,
+                )
+                print(data)
 
                 array = data.array
                 if generate_flux:

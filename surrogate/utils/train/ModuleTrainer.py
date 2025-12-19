@@ -16,7 +16,7 @@ class ModuleTrainer(ITrainer):
         loss_fn: nn.Module,
         optimizer: optim.Optimizer | None = None,
         retaining_graph: bool = False,
-    ) -> None:
+    ):
         super().__init__()
 
         self.runner = runner
@@ -38,7 +38,7 @@ class ModuleTrainer(ITrainer):
         self,
         y: torch.Tensor,
         **kwargs,
-    ) -> None:
+    ):
 
         if self.device is None:
             self.ytrue = self.ytrue.to(y.device, non_blocking=True)
@@ -64,7 +64,7 @@ class ModuleTrainer(ITrainer):
         ytrue: torch.Tensor,
         loader_kwargs: dict[str, torch.Tensor],
         **kwargs,
-    ) -> None:
+    ):
         self.ytrue = ytrue
         if self.device is not None:
             self.ytrue = self.ytrue.to(self.device, non_blocking=True)

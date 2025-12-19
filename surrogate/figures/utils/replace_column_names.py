@@ -6,6 +6,7 @@ facet_names = {
     "repetition": "Model instance",
     "size": "Surrogate size",
     "feature": "Calibration parameters",
+    "subset": "Subsets",
 }
 
 function_names = {
@@ -22,8 +23,8 @@ function_names = {
 }
 
 feature_names = {
-    "Ksat1": "upper sat. cond.",
-    "Ksat2": "lower sat. cond.",
+    "KSat1": "upper sat. cond.",
+    "KSat2": "lower sat. cond.",
     "arnoBeta": "arno Beta",
     "baseflow_exponent": "groundwater recession exp.",
     "degreeDayFactor": "degree day factor",
@@ -31,8 +32,8 @@ feature_names = {
     "poreSizeBeta1": "upper cond. exp.",
     "poreSizeBeta2": "lower cond. exp.",
     "recessionCoeff": "groundwater recession coeff.",
-    "refreezingCoeff": "refreezing coeff.",
-    "snowWaterHoldingCap": "snow water holding capacity",
+    # "refreezingCoeff": "refreezing coeff.",
+    # "snowWaterHoldingCap": "snow water holding capacity",
     "None": "",
 }
 
@@ -57,10 +58,10 @@ experiment_names = {
     "exp1b": "1-B",
     "exp2a": "2-A",
     "exp2b": "2-B",
-    "exp2c": "2-B",
+    "exp2c": "2-C",
     "exp3a": "3-A",
     "exp3b": "3-B",
-    "exp3c": "3-B",
+    "exp3c": "3-C",
 }
 
 

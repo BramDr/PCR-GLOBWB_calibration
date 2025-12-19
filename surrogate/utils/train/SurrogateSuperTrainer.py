@@ -10,6 +10,6 @@ class SurrogateSuperTrainer(ICombinedTrainer):
         self,
         runner: SurrogateRunner,
         trainers: dict[SURROGATE_TYPES, ITrainer],
-    ) -> None:
+    ):
         trainers = {k.value: v for k, v in trainers.items()}
         super().__init__(trainers=trainers, runner=runner)

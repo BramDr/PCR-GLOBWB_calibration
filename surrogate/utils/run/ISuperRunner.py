@@ -8,12 +8,12 @@ from utils.load.ILoader import ILoader
 
 
 class Hook(Protocol):
-    def __call__() -> None: ...
+    def __call__(): ...
 
 
 class ISuperRunner(IRunner, abc.ABC):
 
-    def __init__(self, runner: IRunner, loader: ILoader) -> None:
+    def __init__(self, runner: IRunner, loader: ILoader):
         super().__init__()
 
         self.initialize_hooks: list[Hook] = []
@@ -31,33 +31,29 @@ class ISuperRunner(IRunner, abc.ABC):
         self.run_samples = None
         self.run_count = None
 
-    def register_initialize_hook(self, hook: Hook) -> None:
+    def register_initialize_hook(self, hook: Hook):
         self.initialize_hooks.append(hook)
 
-    def deregister_initialize_hook(self, hook: Hook) -> None:
+    def deregister_initialize_hook(self, hook: Hook):
         self.initialize_hooks.remove(hook)
 
-    def initialize(self) -> None:
+    def initialize(self):
         self.loader_count = len(self.loader)
-        self.forward_samples = {}
+        self.forward_samples = {f: [] for f in self.forward_features}
         self.forward_count = 0
-        for feature in self.forward_features:
-            self.forward_samples[feature] = []
-        self.run_samples = {}
+        self.run_samples = {f: [] for f in self.run_features}
         self.run_count = 0
-        for feature in self.run_features:
-            self.run_samples[feature] = []
         self.on_initialize()
 
-    def on_initialize(self) -> None:
+    def on_initialize(self):
         for hook in self.initialize_hooks:
             hook()
 
-    def register_forward_features(self, features: list[str]) -> None:
+    def register_forward_features(self, features: list[str]):
         super().register_forward_features(features=features)
         self.runner.register_forward_features(features=features)
 
-    def on_runner_forward(self, **kwargs: torch.Tensor | None) -> None:
+    def on_runner_forward(self, **kwargs: torch.Tensor | None):
         if len(self.forward_features) == 0:
             return
 
@@ -71,15 +67,15 @@ class ISuperRunner(IRunner, abc.ABC):
         if self.forward_count == self.loader_count:
             self.on_forward()
 
-    def on_forward(self) -> None:
+    def on_forward(self):
         forwards = self.reconstruct(**self.forward_samples)
         super().on_forward(**forwards)
 
-    def register_run_features(self, features: list[str]) -> None:
+    def register_run_features(self, features: list[str]):
         super().register_run_features(features=features)
         self.runner.register_run_features(features=features)
 
-    def on_runner_run(self, **kwargs: torch.Tensor) -> None:
+    def on_runner_run(self, **kwargs: torch.Tensor):
         if len(self.run_features) == 0:
             return
 
@@ -93,8 +89,11 @@ class ISuperRunner(IRunner, abc.ABC):
         if self.run_count == self.loader_count:
             self.on_run()
 
-    def on_run(self) -> None:
+    def on_run(self):
         runs = self.reconstruct(**self.run_samples)
+        self.loader_count = None
+        self.run_samples = None
+        self.run_count = None
         super().on_run(**runs)
 
     def reconstruct(

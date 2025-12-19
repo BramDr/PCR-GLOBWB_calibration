@@ -19,7 +19,7 @@ from predict.utils.IModelPredicter import IModelPredicter
 
 class BatchModelPredicter(IModelPredicter):
 
-    def __init__(self, model: IModel, sample_size: int, gpu: int = 0) -> None:
+    def __init__(self, model: IModel, sample_size: int, gpu: int = 0):
 
         predicter = self.build_predicter(
             model=model, sample_size=sample_size, gpu=gpu

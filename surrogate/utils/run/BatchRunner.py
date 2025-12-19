@@ -8,7 +8,7 @@ from utils.load.BatchLoader import BatchLoader
 
 class BatchRunner(ISuperRunner):
 
-    def __init__(self, runner: IRunner, loader: BatchLoader) -> None:
+    def __init__(self, runner: IRunner, loader: BatchLoader):
         super().__init__(runner=runner, loader=loader)
 
     def run(
@@ -16,7 +16,7 @@ class BatchRunner(ISuperRunner):
         verbose: int = 0,
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs: torch.Tensor | None,
-    ) -> None:
+    ):
 
         # Setup
         self.loader.initialize(tensors=kwargs, **loader_kwargs)

@@ -18,20 +18,20 @@ from utils.run.ModuleRunner import ModuleRunner
 from utils.run.DerivedRunner import DerivedRunner
 from utils.run.SequenceRunner import SequenceRunner
 from utils.run.BatchRunner import BatchRunner
-from utils.run.TransferRunner import TransferRunner
 from utils.run.SurrogateRunner import SurrogateRunner
+from utils.run.TransferRunner import TransferRunner
 
 from utils.predict.ModulePredicter import ModulePredicter
 from utils.predict.SequencePredicter import SequencePredicter
 from utils.predict.BatchPredicter import BatchPredicter
-from utils.predict.TransferPredicter import TransferPredicter
 from utils.predict.SurrogatePredicter import SurrogatePredicter
+from utils.predict.TransferPredicter import TransferPredicter
 
 from predict.utils.IModelPredicter import IModelPredicter
 from predict.utils.PredictFeatures import (
     derive_features,
-    surrogate_integrate_features,
     transfer_integrate_features,
+    surrogate_integrate_features,
 )
 
 
@@ -48,7 +48,7 @@ class TSRModelPredicter(IModelPredicter):
         integrate_surrogate: bool,
         derive_discharge: bool,
         gpu: int = 0,
-    ) -> None:
+    ):
 
         predicter = self.build_predicter(
             transfer_model=transfer_model,
@@ -73,7 +73,7 @@ class TSRModelPredicter(IModelPredicter):
             ]
         )
 
-        super().__init__(predicter=predicter, model=transfer_model)
+        super().__init__(predicter=predicter, model=landsurface_model)
 
     def build_predicter(
         self,
@@ -191,24 +191,19 @@ class TSRModelPredicter(IModelPredicter):
         transfer_x: torch.Tensor | Iterable[torch.Tensor],
         landsurface_x: torch.Tensor | Iterable[torch.Tensor],
         routing_x: torch.Tensor | Iterable[torch.Tensor],
-        waterbody_ids: torch.Tensor,
-        waterbody_outs: torch.Tensor,
+        details: dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]],
         verbose: int = 0,
-    ) -> None:
-        ys = super().run(
+    ):
+
+        required_details = [
+            "waterbody_ids",
+            "waterbody_outs",
+        ]
+
+        return super().run(
             verbose=verbose,
             transfer_x=transfer_x,
             transfee_landsurface_x=landsurface_x,
             transfee_routing_x=routing_x,
-            loader_kwargs={
-                "waterbody_ids": waterbody_ids,
-                "waterbody_outs": waterbody_outs,
-            },
+            loader_kwargs={k: details[k] for k in required_details},
         )
-        ys["landsurface_y"] = ys.pop("transfee_landsurface_y")
-        ys["landsurface_hidden"] = ys.pop("transfee_landsurface_hidden")
-        ys["landsurface_cell"] = ys.pop("transfee_landsurface_cell")
-        ys["routing_y"] = ys.pop("transfee_routing_y")
-        ys["routing_hidden"] = ys.pop("transfee_routing_hidden")
-        ys["routing_cell"] = ys.pop("transfee_routing_cell")
-        return ys

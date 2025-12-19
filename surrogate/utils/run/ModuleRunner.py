@@ -8,7 +8,7 @@ from utils.run.IRunner import IRunner
 
 class ModuleRunner(IRunner):
 
-    def __init__(self, model: IModel) -> None:
+    def __init__(self, model: IModel):
         super().__init__()
 
         self.model = model
@@ -16,7 +16,7 @@ class ModuleRunner(IRunner):
         self.forward_indices = {}
         self.run_indices = {}
 
-    def register_forward_features(self, features: list[str]) -> None:
+    def register_forward_features(self, features: list[str]):
         super().register_forward_features(features=features)
 
         self.forward_indices = {}
@@ -28,7 +28,7 @@ class ModuleRunner(IRunner):
             index = index.to(self.model.device)
             self.forward_indices[feature] = index
 
-    def register_run_features(self, features: list[str]) -> None:
+    def register_run_features(self, features: list[str]):
         super().register_run_features(features=features)
 
         self.run_indices = {}
@@ -47,7 +47,7 @@ class ModuleRunner(IRunner):
         cell: torch.Tensor | None = None,
         verbose: int = 0,
         **kwargs,
-    ) -> None:
+    ):
 
         # Run
         if verbose > 0:

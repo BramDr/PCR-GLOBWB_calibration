@@ -6,7 +6,7 @@ import pickle
 import torch
 import numpy as np
 
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 
 class TransferModel(torch.nn.Module):
@@ -18,11 +18,13 @@ class TransferModel(torch.nn.Module):
         dropout_rate: float = 0,
         input_features: Optional[np.ndarray] = None,
         output_features: Optional[np.ndarray] = None,
-        input_transformers: Optional[dict[str, Optional[Transformer]]] = None,
-        output_transformers: Optional[dict[str, Optional[Transformer]]] = None,
+        input_transformers: Optional[dict[str, Optional[ITransformer]]] = None,
+        output_transformers: Optional[
+            dict[str, Optional[ITransformer]]
+        ] = None,
         gpu: int = 0,
         seed: int | None = None,
-    ) -> None:
+    ):
         super().__init__()
 
         self.input_size = input_size
@@ -100,11 +102,11 @@ class TransferModel(torch.nn.Module):
         return self._output_features
 
     @property
-    def input_transformers(self) -> dict[str, Transformer]:
+    def input_transformers(self) -> dict[str, ITransformer]:
         return self._input_transformers
 
     @property
-    def output_transformers(self) -> dict[str, Transformer]:
+    def output_transformers(self) -> dict[str, ITransformer]:
         return self._output_transformers
 
     @property

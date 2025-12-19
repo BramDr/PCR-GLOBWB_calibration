@@ -3,15 +3,12 @@ import pathlib as pl
 from utils.data.AMData import AMData
 
 save_dirs = {
-    pl.Path("saves/{subset}/functions/{function}/output"): pl.Path(
-        "saves_developset/{subset}/functions/{function}/output"
-    ),
-    pl.Path("saves/{subset}/input"): pl.Path(
-        "saves_developset/{subset}/input"
+    pl.Path("saves/{subset}/functions/{function}/{dataset}"): pl.Path(
+        "saves_developset/{subset}/functions/{function}/{dataset}"
     ),
 }
 datasets = ["input", "output"]
-nsamples = 200
+nsamples = 128
 
 template_dir = pl.Path("saves")
 subsets = [d.stem for d in template_dir.iterdir() if d.is_dir()]

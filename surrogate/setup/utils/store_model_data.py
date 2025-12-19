@@ -21,9 +21,9 @@ def store_model_data(
     out_postfix: pl.Path = pl.Path("."),
     store_input: bool = True,
     store_output: bool = True,
-    configuration_file: str = "configuration.ini",
+    configuration_file: pl.Path = pl.Path("configuration.ini"),
     verbose: int = 1,
-) -> None:
+):
 
     dates = pd.date_range(start=start, end=end, freq="D").to_pydatetime()
     dates = np.array([datum.date() for datum in dates])

@@ -5,5 +5,5 @@ from utils.run.SequenceRunner import SequenceRunner
 
 class SequencePredicter(ISuperPredicter):
 
-    def __init__(self, predicter: IPredicter, runner: SequenceRunner) -> None:
+    def __init__(self, predicter: IPredicter, runner: SequenceRunner):
         super().__init__(predicter=predicter, runner=runner)

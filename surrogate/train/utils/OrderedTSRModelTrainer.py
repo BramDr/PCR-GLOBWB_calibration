@@ -34,7 +34,7 @@ from train.utils.IModelTrainer import IModelTrainer
 from train.utils.TrainFeatures import (
     derive_features,
     transfer_integrate_features,
-    order_transfer_features,
+    transfer_order_features,
     surrogate_integrate_features,
 )
 
@@ -48,6 +48,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         routing_model: IModel,
         sample_size: int,
         sequence_size: int,
+        gpu_sample_size: int,
         spinup_steps: int,
         transfer_order: bool,
         integrate_transfer: bool,
@@ -57,7 +58,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         optimizer: optim.Optimizer,
         scheduler: lr_scheduler.LRScheduler | None = None,
         gpu: int = 0,
-    ) -> None:
+    ):
 
         trainer = self.build_trainer(
             transfer_model=transfer_model,
@@ -67,6 +68,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
             optimizer=optimizer,
             sample_size=sample_size,
             sequence_size=sequence_size,
+            gpu_sample_size=gpu_sample_size,
             spinup_steps=spinup_steps,
             transfer_order=transfer_order,
             integrate_transfer=integrate_transfer,
@@ -83,6 +85,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
             optimizer=None,
             sample_size=sample_size,
             sequence_size=sequence_size,
+            gpu_sample_size=gpu_sample_size,
             spinup_steps=spinup_steps,
             transfer_order=transfer_order,
             integrate_transfer=integrate_transfer,
@@ -109,6 +112,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         optimizer: optim.Optimizer | None,
         sample_size: int,
         sequence_size: int,
+        gpu_sample_size: int,
         spinup_steps: int,
         transfer_order: bool,
         integrate_transfer: bool,
@@ -172,20 +176,32 @@ class OrderedTSRModelTrainer(IModelTrainer):
         # Batch
         batch_sampler = BatchSampler(
             batch_size=sample_size,
-            shuffle=False,
+            shuffle=optimizer is not None,
         )
         batch_loader = BatchLoader(sampler=batch_sampler, clone=True)
         batch_runner = BatchRunner(runner=transfer_runner, loader=batch_loader)
 
+        # GPU Batch
+        gpu_batch_sampler = BatchSampler(
+            batch_size=gpu_sample_size,
+            shuffle=optimizer is not None,
+        )
+        gpu_batch_loader = BatchLoader(sampler=gpu_batch_sampler)
+        gpu_batch_loader = GpuPrefetcher(loader=gpu_batch_loader, gpu=gpu)
+        gpu_batch_runner = BatchRunner(
+            runner=batch_runner, loader=gpu_batch_loader
+        )
+
         # Order
         order_sampler = OrderSampler()
         order_loader = OrderLoader(sampler=order_sampler)
-        order_loader = GpuPrefetcher(loader=order_loader, gpu=gpu)
         order_runner = OrderRunner(
             loader=order_loader,
-            runner=batch_runner,
+            runner=gpu_batch_runner,
             transfer=transfer_order,
-            transfer_features=order_transfer_features,
+            transfer_features=transfer_order_features,
+            area_key="transfee_routing_x",
+            area_feature="transfee_routing_routing_area_sum_agg",
         )
         order_trainer = OrderTrainer(
             runner=order_runner,
@@ -236,8 +252,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         validate_ytrue: torch.Tensor | Iterable[torch.Tensor] | None = None,
         validate_detailss: dict[str, Iterable[torch.Tensor]] | None = None,
         verbose: int = 0,
-        distributed: bool = False,
-    ) -> None:
+    ):
 
         required_details = [
             "samples",
@@ -266,5 +281,4 @@ class OrderedTSRModelTrainer(IModelTrainer):
                 if validate_detailss is not None
             },
             verbose=verbose,
-            distributed=distributed,
         )

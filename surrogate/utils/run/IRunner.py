@@ -2,50 +2,49 @@ import abc
 from typing import Protocol
 
 import torch
-import numpy as np
 
 
 class Hook(Protocol):
-    def __call__(**kwargs: torch.Tensor | None) -> None: ...
+    def __call__(**kwargs: torch.Tensor | None): ...
 
 
 class IRunner(abc.ABC):
 
-    def __init__(self) -> None:
+    def __init__(self):
         self.forward_hooks: list[Hook] = []
         self.forward_features: list[str] = []
         self.run_hooks: list[Hook] = []
         self.run_features: list[str] = []
 
-    def register_forward_features(self, features: list[str], **kwargs) -> None:
+    def register_forward_features(self, features: list[str], **kwargs):
         assert len(features) > 0, "No features to register for forward."
         # print(self.__class__.__name__, "register_forward_features", features)
         self.forward_features += features
         self.forward_features = list(set(self.forward_features))
 
-    def register_forward_hook(self, hook: Hook) -> None:
+    def register_forward_hook(self, hook: Hook):
         self.forward_hooks.append(hook)
 
-    def deregister_forward_hook(self, hook: Hook) -> None:
+    def deregister_forward_hook(self, hook: Hook):
         self.forward_hooks.remove(hook)
 
-    def register_run_features(self, features: list[str], **kwargs) -> None:
+    def register_run_features(self, features: list[str], **kwargs):
         assert len(features) > 0, "No features to register for run."
         # print(self.__class__.__name__, "register_run_features", features)
         self.run_features += features
         self.run_features = list(set(self.run_features))
 
-    def register_run_hook(self, hook: Hook) -> None:
+    def register_run_hook(self, hook: Hook):
         self.run_hooks.append(hook)
 
-    def deregister_run_hook(self, hook: Hook) -> None:
+    def deregister_run_hook(self, hook: Hook):
         self.run_hooks.remove(hook)
 
-    def on_forward(self, **kwargs: torch.Tensor | None) -> None:
+    def on_forward(self, **kwargs: torch.Tensor | None):
         for hook in self.forward_hooks:
             hook(**kwargs)
 
-    def on_run(self, **kwargs: torch.Tensor | None) -> None:
+    def on_run(self, **kwargs: torch.Tensor | None):
         # print(self.__class__.__name__, "on_run", kwargs.keys())
         for hook in self.run_hooks:
             hook(**kwargs)
@@ -57,7 +56,7 @@ class IRunner(abc.ABC):
         waterbody_types: torch.Tensor | None = None,
         verbose: int = 0,
         **kwargs: torch.Tensor | None
-    ) -> None:
+    ):
         pass
 
     @abc.abstractmethod

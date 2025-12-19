@@ -7,6 +7,9 @@ import numpy as np
 
 from setup.utils.store_subset_data import store_subset_data
 
+configuration_file = pl.Path(
+    "../../../../PCR-GLOBWB/configuration/05min_synthetic.ini"
+)
 prepare_dir = pl.Path("../../../prepare")
 base_dir = pl.Path("../../input")
 input_dir = pl.Path("../../input/routing")
@@ -21,10 +24,9 @@ calibration_outputs = [
     "surface_abstraction_flux",
     "runoff_flux",
     "upstream_discharge_flux",
-    "surface_evaporation_flux",
-    "surface_infiltration_flux",
     "discharge_flux",
     "surface_storage_mean",
+    "surface_evaporation_flux",
 ]
 
 prepare_base_dir = prepare_dir / "saves"
@@ -36,7 +38,6 @@ dates = np.array([datum.date() for datum in dates])
 cells_file = prepare_save_dir / "cells.parquet"
 cells = pd.read_parquet(cells_file)
 
-configuration_file = base_dir / "configuration_synthetic.ini"
 configuration = cp.RawConfigParser()
 configuration.read(configuration_file)
 

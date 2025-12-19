@@ -12,7 +12,7 @@ class WaterbodyRunner(ISuperRunner):
 
     def __init__(
         self, runners: dict[WATERBODY_TYPES, IRunner], loader: WaterbodyLoader
-    ) -> None:
+    ):
         runner = runners[list(WATERBODY_TYPES)[0]]
         super().__init__(runner=runner, loader=loader)
 
@@ -24,14 +24,14 @@ class WaterbodyRunner(ISuperRunner):
             runner.register_forward_hook(hook=self.on_runner_forward)
             runner.register_run_hook(hook=self.on_runner_run)
 
-    def register_run_features(self, features: list[str]) -> None:
+    def register_run_features(self, features: list[str]):
         super().register_run_features(features=features)
         for runner in self.runners.values():
             if runner == self.runner:
                 continue
             runner.register_run_features(features=features)
 
-    def register_forward_features(self, features: list[str]) -> None:
+    def register_forward_features(self, features: list[str]):
         super().register_forward_features(features=features)
         for runner in self.runners.values():
             if runner == self.runner:
@@ -43,7 +43,7 @@ class WaterbodyRunner(ISuperRunner):
         verbose: int = 0,
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
 
         # Setup
         self.loader.initialize(tensors=kwargs, **loader_kwargs)

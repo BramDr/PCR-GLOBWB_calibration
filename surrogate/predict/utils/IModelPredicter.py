@@ -14,7 +14,7 @@ class IModelPredicter(abc.ABC):
         self,
         predicter: IPredicter,
         model: IModel,
-    ) -> None:
+    ):
 
         self.predicter = predicter
 
@@ -24,16 +24,16 @@ class IModelPredicter(abc.ABC):
 
         self.ys = None
 
-    def on_predicter_predict(self, **kwargs) -> None:
+    def on_predicter_predict(self, **kwargs):
         for k, v in kwargs.items():
             if k not in self.ys:
                 self.ys[k] = []
             self.ys[k].append(v)
 
-    def initialize(self, **kwargs) -> None:
+    def initialize(self, **kwargs):
         self.ys = {}
 
-    def make_iterable(self, **kwargs) -> None:
+    def make_iterable(self, **kwargs):
         iterable_kwargs = {}
         for key, value in kwargs.items():
             if value is None:
@@ -86,23 +86,37 @@ class IModelPredicter(abc.ABC):
             if verbose > 1:
                 print(f"Predicter run took {ptime:.2f} seconds")
 
-    def _report(self) -> None:
+    def _report(self):
         reporting = "predicted:\n"
         max_key_length = max(len(k) for k in self.ys.keys())
-        for k, v in self.ys.items():
+        for k, vs in self.ys.items():
             key_length = len(k)
             key_space = " " * (max_key_length - key_length)
-            reporting += f"{k}{key_space}\t{v.shape}\n"
+
+            shape = list(vs[0].shape)
+            if len(vs) > 1:
+                for v in vs[1:]:
+                    shape[1] += list(v.shape)[1]
+            shape = torch.Size(shape)
+
+            reporting += f"{k}{key_space}\t{shape}\n({len(vs)} chunks)\n"
         print(reporting)
 
     def run(
         self,
-        loader_kwargs: dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]] = {},
+        loader_kwargs: (
+            dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]]
+        ) = {},
         verbose: int = 0,
         **kwargs: torch.Tensor | Iterable[torch.Tensor],
-    ) -> None:
+    ):
 
         self.initialize()
+
+        template_key = next(iter(kwargs.keys()))
+        template_value = kwargs[template_key]
+        started_iterable = not isinstance(template_value, torch.Tensor)
+
         kwargs = self.make_iterable(**kwargs)
         loader_kwargs = self.make_iterable(**loader_kwargs)
 
@@ -127,13 +141,12 @@ class IModelPredicter(abc.ABC):
             if verbose > 1:
                 print(f"Prediction took {ptime:.2f} seconds")
 
-        # Combine
-        self.ys = {k: torch.cat(vs, dim=-2) for k, vs in self.ys.items()}
-
         # Report
         self._report()
 
         # Return
+        if not started_iterable:
+            self.ys = {k: v[0] for k, v in self.ys.items()}
         return self.ys
 
     def __repr__(self):

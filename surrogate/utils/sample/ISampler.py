@@ -19,7 +19,7 @@ class ISampler(abc.ABC, Iterable[torch.Tensor], Sized):
         self,
         tensor: torch.Tensor,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         assert self.iter is None, "Already initialized"
         self.kwargs = kwargs
 

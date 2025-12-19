@@ -1,14 +1,4 @@
-order_transfer_features = (
-    "transfee_routing_discharge_flux",
-    (
-        "transfee_routing_x",
-        (
-            "transfee_routing_upstream_discharge_flux",
-            "transfee_routing_upstream_discharge_mean",
-        ),
-    ),
-)
-order_transfer_routing_features = (
+transfer_routing_order_features = (
     "transfee_discharge_flux",
     (
         "transfee_x",
@@ -18,30 +8,52 @@ order_transfer_routing_features = (
         ),
     ),
 )
+transfer_order_features = (
+    "transfee_routing_discharge_flux",
+    (
+        "transfee_routing_x",
+        (
+            "transfee_routing_upstream_discharge_flux",
+            "transfee_routing_upstream_discharge_mean",
+        ),
+    ),
+)
+
+landsurface_integrate_features = {
+    "arnoBeta": "forest_arno_beta",
+    "baseflow_exponent": "groundwater_baseflow_exponent",
+    "degreeDayFactor": "forest_degree_day_factor",
+    "KSat1": "landSurface_upper_saturated_conductivity",
+    "KSat2": "landSurface_lower_saturated_conductivity",
+    "poreSizeBeta1": "landSurface_upper_poresize_beta",
+    "poreSizeBeta2": "landSurface_lower_poresize_beta",
+    "manningsN": "routing_mannings_n",
+    "recessionCoeff": "groundwater_recession_coefficient",
+}
+routing_integrate_features = {
+    "manningsN": "routing_mannings_n_agg",
+}
+transfer_landsurface_integrate_features = {
+    "x": landsurface_integrate_features,
+}
+transfer_routing_integrate_features = {
+    "x": routing_integrate_features,
+}
 transfer_integrate_features = {
-    "landsurface_x": {
-        "arnoBeta": "landsurface_forest_arno_beta",
-        "baseflow_exponent": "landsurface_groundwater_baseflow_exponent",
-        "degreeDayFactor": "landsurface_forest_degree_day_factor",
-        "KSat1": "landsurface_landSurface_upper_saturated_conductivity",
-        "KSat2": "landsurface_landSurface_lower_saturated_conductivity",
-        "poreSizeBeta1": "landsurface_landSurface_upper_poresize_beta",
-        "poreSizeBeta2": "landsurface_landSurface_lower_poresize_beta",
-        "manningsN": "landsurface_routing_mannings_n",
-        "recessionCoeff": "landsurface_groundwater_recession_coefficient",
+    **{
+        f"landsurface_{k}": {kk: f"landsurface_{vv}" for kk, vv in v.items()}
+        for k, v in transfer_landsurface_integrate_features.items()
     },
-    "routing_x": {
-        "manningsN": "routing_routing_mannings_n_agg",
+    **{
+        f"routing_{k}": {kk: f"routing_{vv}" for kk, vv in v.items()}
+        for k, v in transfer_routing_integrate_features.items()
     },
 }
-transfer_integrate_routing_features = {
-    "x": {
-        "manningsN": "routing_mannings_n_agg",
-    },
-}
+
 surrogate_integrate_features = {
     "x": {"runoff": ("runoff_flux", "runoff_mean")}
 }
+
 derive_features = {
     "input": {
         "influx": ["upstream_discharge_flux", "runoff_flux"],

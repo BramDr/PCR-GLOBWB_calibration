@@ -7,7 +7,7 @@ import pickle
 import torch
 import numpy as np
 
-from nn.functional.Transformer import Transformer
+from nn.functional.ITransformer import ITransformer
 
 
 class SurrogateModel(torch.nn.Module):
@@ -21,11 +21,13 @@ class SurrogateModel(torch.nn.Module):
         out_hidden_sizes: Optional[Sequence[int]] = None,
         input_features: Optional[np.ndarray] = None,
         output_features: Optional[np.ndarray] = None,
-        input_transformers: Optional[dict[str, Optional[Transformer]]] = None,
-        output_transformers: Optional[dict[str, Optional[Transformer]]] = None,
+        input_transformers: Optional[dict[str, Optional[ITransformer]]] = None,
+        output_transformers: Optional[
+            dict[str, Optional[ITransformer]]
+        ] = None,
         gpu: int = 0,
         seed: int = 19920223,
-    ) -> None:
+    ):
         super().__init__()
 
         self.input_size = input_size
@@ -144,11 +146,11 @@ class SurrogateModel(torch.nn.Module):
         return self._output_features
 
     @property
-    def input_transformers(self) -> dict[str, Transformer]:
+    def input_transformers(self) -> dict[str, ITransformer]:
         return self._input_transformers
 
     @property
-    def output_transformers(self) -> dict[str, Transformer]:
+    def output_transformers(self) -> dict[str, ITransformer]:
         return self._output_transformers
 
     @property

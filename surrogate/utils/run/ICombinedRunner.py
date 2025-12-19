@@ -3,14 +3,13 @@ import functools as ft
 from typing import Protocol
 
 import torch
-import numpy as np
 
 from utils.run.IRunner import IRunner
 from utils.run.ReplacementModule import ReplacementModule
 
 
 class Hook(Protocol):
-    def __call__() -> None: ...
+    def __call__(): ...
 
 
 class ICombinedRunner(IRunner, abc.ABC):
@@ -18,7 +17,7 @@ class ICombinedRunner(IRunner, abc.ABC):
     def __init__(
         self,
         runners: dict[str, IRunner],
-    ) -> None:
+    ):
         super().__init__()
 
         self.runners = runners
@@ -37,24 +36,24 @@ class ICombinedRunner(IRunner, abc.ABC):
         self.ys = None
         self.loader_kwargs = None
 
-    def register_initialize_hook(self, hook: Hook) -> None:
+    def register_initialize_hook(self, hook: Hook):
         self.initialize_hooks.append(hook)
 
-    def deregister_initialize_hook(self, hook: Hook) -> None:
+    def deregister_initialize_hook(self, hook: Hook):
         self.initialize_hooks.remove(hook)
 
-    def initialize(self) -> None:
+    def initialize(self):
         self.ys = {}
         self.loader_kwargs = None
         self.on_initialize()
 
-    def on_initialize(self) -> None:
+    def on_initialize(self):
         for hook in self.initialize_hooks:
             hook()
 
     def register_forward_features(
         self, features: list[str], **kwargs: torch.Tensor
-    ) -> None:
+    ):
         subfeatures = [
             f for f in features if not f.startswith(tuple(self.runners.keys()))
         ]
@@ -76,7 +75,7 @@ class ICombinedRunner(IRunner, abc.ABC):
 
     def register_run_features(
         self, features: list[str], **kwargs: torch.Tensor
-    ) -> None:
+    ):
         subfeatures = [
             f for f in features if not f.startswith(tuple(self.runners.keys()))
         ]
@@ -100,7 +99,7 @@ class ICombinedRunner(IRunner, abc.ABC):
         self,
         prefix: str,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         if len(self.run_features) == 0:
             return
 
@@ -114,15 +113,16 @@ class ICombinedRunner(IRunner, abc.ABC):
         if len(self.ys) == len(self.runners):
             self.on_run()
 
-    def on_run(self) -> None:
+    def on_run(self):
         runs = {f"{p}{n}": t for p, d in self.ys.items() for n, t in d.items()}
+        self.ys = None
         super().on_run(**runs)
 
     def before_run(
         self,
         loader_kwargs: dict[str, torch.Tensor],
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         self.loader_kwargs = loader_kwargs
         return kwargs
 
@@ -130,7 +130,7 @@ class ICombinedRunner(IRunner, abc.ABC):
         self,
         prefix: str,
         **kwargs: torch.Tensor,
-    ) -> None:
+    ):
         return kwargs
 
     def run(
@@ -138,7 +138,7 @@ class ICombinedRunner(IRunner, abc.ABC):
         verbose: int = 0,
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs: torch.Tensor | None,
-    ) -> None:
+    ):
 
         # Initialize
         self.initialize()

@@ -1,10 +1,9 @@
 import pathlib as pl
 
-import torch
-
 from nn.SurrogateModel import SurrogateModel
 from utils.data.AMData import AMData
 from predict.utils.SequentialModelPredicter import SequentialModelPredicter
+from utils.load_data.load_tensors import load_tensors
 
 
 setup_dir = pl.Path("../../setup/routing/saves")
@@ -12,40 +11,31 @@ train_dir = pl.Path("../../train/routing/saves")
 out_dir = pl.Path("saves")
 gpu = 0
 
-sample_size = 32
+sample_size = 64
 sequence_size = 256
+
+# Load model
+model = SurrogateModel.load(save_dir=train_dir, gpu=gpu)
 
 subsets = [d.stem for d in setup_dir.iterdir() if d.is_dir()]
 subsets = sorted(subsets)
 
 subset = subsets[0]
 for subset in subsets:
+    if subset != "test":
+        continue
     print(f"subset: {subset}")
 
-    # Load template model
-    model = SurrogateModel.load(save_dir=train_dir, gpu=gpu)
-
     # Load x data
-    setup_subset_dir = setup_dir / subset
-    setup_dataset_dir = setup_subset_dir / "input"
-    data = AMData().load(
-        directories=[setup_dataset_dir], features=model.input_features
+    x, x_meta = load_tensors(
+        setup_dir=setup_dir,
+        dataset="input",
+        features=model.input_features,
+        transformers=model.input_transformers,
+        subsets=[subset],
     )
-    print(data)
-    x = torch.from_numpy(data.array)
-    x_meta = data.meta
-
-    # Transform x data
-    for feature_index, transformer in enumerate(
-        model.input_transformers.values()
-    ):
-        tensor = x[..., [feature_index]]
-        tensor = transformer.transform(data=tensor)
-        x[..., [feature_index]] = tensor
-    print(x.shape)
-
-    # Load model
-    model = SurrogateModel.load(save_dir=train_dir, gpu=gpu)
+    x = x[subset]
+    x_meta = x_meta[subset]
 
     # Setup predicter
     predicter = SequentialModelPredicter(
@@ -78,12 +68,9 @@ for subset in subsets:
     data = AMData(meta=y_meta, array=y)
     data.save(directory=out_dataset_dir)
 
-    if hidden is not None:
-        hidden_out = out_dataset_dir / "hidden.pt"
-        hidden_out.parent.mkdir(parents=True, exist_ok=True)
-        torch.save(hidden, hidden_out)
-
-    if cell is not None:
-        cell_out = out_dataset_dir / "cell.pt"
-        cell_out.parent.mkdir(parents=True, exist_ok=True)
-        torch.save(cell, cell_out)
+    # Delete
+    del ys
+    del y
+    del hidden
+    del cell
+    del y_meta

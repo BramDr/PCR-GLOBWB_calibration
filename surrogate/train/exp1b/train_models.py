@@ -6,10 +6,10 @@ import torch.nn as nn
 import torch.optim as optim
 
 from nn.TransferModel import TransferModel
-from train.utils.BatchModelDataTrainer import BatchModelDataTrainer
-from train.subbasins.utils.load_ancillary import load_ancillary
-from train.utils.load_transformers import load_transformers
-from train.utils.load_directories import load_directories
+from train.utils.BatchModelTrainer import BatchModelTrainer
+from utils.load_data.load_transformers import load_transformers
+from utils.load_data.load_station_tensors import load_station_tensors
+from utils.load_data.load_station_ancillary import load_station_ancillary
 
 prepare_dir = pl.Path("../../prepare/subbasins/saves")
 input_dir = pl.Path("../../setup/input/transfer")
@@ -45,6 +45,9 @@ setup_functions_dir = setup_subset_dir / functions_subdir
 functions = [d.stem for d in setup_functions_dir.iterdir() if d.is_dir()]
 functions = sorted(functions)
 
+# Load details
+stationss, _, detailss = load_station_ancillary(prepare_dir=prepare_dir)
+
 # Load x transformers
 x_transformers = load_transformers(
     transform_dir=transform_dir,
@@ -61,24 +64,34 @@ y_transformers = load_transformers(
     features=out_features,
 )
 
-# Load x directories
-x_directories = load_directories(
-    setup_dir=setup_dir,
-    dataset="input",
-)
-
-# Load details
-stationss, detailsss = load_ancillary(prepare_dir=prepare_dir)
-
 function = functions[0]
 for function in functions:
     print(f"function: {function}")
 
-    # Load ytrue directories
-    ytrue_directories = load_directories(
+    state_out = out_dir / functions_subdir / function / "state_dict.pt"
+    model_out = out_dir / functions_subdir / function / "model_meta.pkl"
+    if state_out.exists() and model_out.exists():
+        print("exists, skipping")
+        continue
+
+    # Load x data
+    xs, _ = load_station_tensors(
+        setup_dir=setup_dir,
+        dataset="input",
+        features=in_features,
+        transformers=x_transformers,
+        function=function,
+        stationss=stationss,
+    )
+
+    # Load ytrue data
+    ytrues, _ = load_station_tensors(
         setup_dir=setup_dir,
         dataset="output",
+        features=out_features,
+        transformers=y_transformers,
         function=function,
+        stationss=stationss,
     )
 
     # Setup model
@@ -107,7 +120,7 @@ for function in functions:
     )
 
     # Setup trainer
-    trainer = BatchModelDataTrainer(
+    trainer = BatchModelTrainer(
         model=model,
         sample_size=sample_size,
         loss_fn=loss_fn,
@@ -122,16 +135,10 @@ for function in functions:
         best_model,
     ) = trainer.run(
         nepochs=nepochs,
-        x_features=in_features,
-        ytrue_features=out_features,
-        x_transformers=x_transformers.values(),
-        ytrue_transformers=y_transformers.values(),
-        train_x=x_directories["train"],
-        train_ytrue=ytrue_directories["train"],
-        train_stations=stationss["train"],
-        validate_x=x_directories["validate"],
-        validate_ytrue=ytrue_directories["validate"],
-        validate_stations=stationss["validate"],
+        train_x=xs["train"],
+        train_ytrue=ytrues["train"],
+        validate_x=xs["validate"],
+        validate_ytrue=ytrues["validate"],
         verbose=1,
     )
     print(f"best_loss: {best_loss}")

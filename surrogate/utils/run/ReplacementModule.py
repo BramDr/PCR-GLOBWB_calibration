@@ -14,17 +14,15 @@ class Hook(Protocol):
 
 class ReplacementModule:
 
-    def __init__(
-        self, transform_fn: Callable, detransform_fn: Callable
-    ) -> None:
+    def __init__(self, transform_fn: Callable, detransform_fn: Callable):
         self.tranform_fn = transform_fn
         self.detransform_fn = detransform_fn
         self.executer = None
 
-    def register_executer(self, executer: Hook) -> None:
+    def register_executer(self, executer: Hook):
         self.executer = executer
 
-    def deregister_executer(self, executer: Hook) -> None:
+    def deregister_executer(self, executer: Hook):
         if self.executer is not executer:
             raise ValueError("The provided executer is not registered.")
         self.executer = None

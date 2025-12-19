@@ -15,7 +15,7 @@ class SequenceRunner(ISuperRunner):
         loader: SequenceLoader,
         state_features: list[str],
         final_features: list[str] = [],
-    ) -> None:
+    ):
         super().__init__(runner=runner, loader=loader)
 
         if len(state_features) == 0:
@@ -25,34 +25,42 @@ class SequenceRunner(ISuperRunner):
 
         self.final_features = final_features
         self.state_features = state_features
+        self.pop_features = self.final_features + self.state_features
 
         if len(self.state_features) > 0:
-            self.register_run_features(state_features)
+            super().register_run_features(state_features)
         if len(self.final_features) > 0:
-            self.register_run_features(self.final_features)
+            super().register_run_features(self.final_features)
 
         self.hidden = None
         self.cell = None
 
-    def initialize(self) -> None:
+    def initialize(self):
         super().initialize()
         self.hidden = None
         self.cell = None
 
-    def acquire_finals(self) -> dict[str, torch.Tensor]:
-        finals = {}
-        for feature in self.final_features:
-            name = f"final_{feature}"
-            sample = self.run_samples[feature][-1].detach()
-            finals[name] = sample[-1:, ...]
-        return finals
+    def register_run_features(self, features: list[str]):
+        for feature in features:
+            if feature in self.pop_features:
+                self.pop_features.remove(feature)
+        super().register_run_features(features=features)
+
+    def on_run(self):
+        features = []
+        for feature, samples in self.run_samples.items():
+            if len(samples) == 0:
+                features.append(feature)
+        for feature in features:
+            self.run_samples.pop(feature)
+        super().on_run()
 
     def run(
         self,
         verbose: int = 0,
         loader_kwargs: dict[str, torch.Tensor] = {},
         **kwargs: torch.Tensor | None,
-    ) -> None:
+    ):
 
         # Setup
         self.loader.initialize(tensors=kwargs, **loader_kwargs)
@@ -66,10 +74,16 @@ class SequenceRunner(ISuperRunner):
 
             if index > 0:
                 for feature in self.state_features:
-                    state = self.run_samples[feature][-1]
+                    state = self.run_samples[feature][-1].detach()
+                    if feature in self.pop_features:
+                        self.run_samples[feature].pop()
                     xs[feature] = state
-                finals = self.acquire_finals()
-                xs = {**xs, **finals}
+                for feature in self.final_features:
+                    name = f"final_{feature}"
+                    final = self.run_samples[feature][-1].detach()
+                    if feature in self.pop_features:
+                        self.run_samples[feature].pop()
+                    xs[name] = final[-1:, ...]
 
             self.runner.run(
                 **xs,

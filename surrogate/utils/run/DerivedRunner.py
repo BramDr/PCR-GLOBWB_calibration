@@ -18,7 +18,7 @@ class DerivedRunner(IRunner):
         output_influx_features: list[str],
         output_outflux_features: list[str],
         derive_feature: str,
-    ) -> None:
+    ):
         super().__init__()
 
         self.runner = runner
@@ -59,17 +59,17 @@ class DerivedRunner(IRunner):
         self.final_storage = None
         self.area = None
 
-    def initialize(self) -> None:
+    def initialize(self):
         self.influx = None
         self.outflux = None
         self.final_storage = None
         self.area = None
 
-    def register_forward_features(self, features: list[str]) -> None:
+    def register_forward_features(self, features: list[str]):
         super().register_forward_features(features=features)
         self.runner.register_forward_features(features=features)
 
-    def register_run_features(self, features: list[str]) -> None:
+    def register_run_features(self, features: list[str]):
         super().register_run_features(features=features)
         self.runner.register_run_features(features=features)
 
@@ -126,7 +126,7 @@ class DerivedRunner(IRunner):
 
         return kwargs
 
-    def on_runner_run(self, **kwargs: torch.Tensor | None) -> None:
+    def on_runner_run(self, **kwargs: torch.Tensor | None):
         if len(self.run_features) == 0:
             return
 
@@ -134,21 +134,18 @@ class DerivedRunner(IRunner):
             "y" in self.run_features
             or self.derive_feature in self.run_features
         )
-        if not derive:
-            self.on_run(**kwargs)
-            return
 
-        derived = self.execute_derive(**kwargs)
-
-        kwargs = {f: kwargs[f] for f in self.run_features}
-        if "y" in kwargs:
-            kwargs["y"][..., [self.derived_index]] = derived
-        if self.derive_feature in kwargs:
-            kwargs[self.derive_feature] = derived
+        if derive:
+            derived = self.execute_derive(**kwargs)
+            kwargs = {f: kwargs[f] for f in self.run_features}
+            if "y" in kwargs:
+                kwargs["y"][..., [self.derived_index]] = derived
+            if self.derive_feature in kwargs:
+                kwargs[self.derive_feature] = derived
 
         self.on_run(**kwargs)
 
-    def execute_derive(self, **kwargs: torch.Tensor | None) -> None:
+    def execute_derive(self, **kwargs: torch.Tensor | None):
 
         for feature in self.output_influx_features:
             tensor = kwargs[feature]
@@ -206,7 +203,7 @@ class DerivedRunner(IRunner):
         x: torch.Tensor,
         verbose: int = 0,
         **kwargs,
-    ) -> None:
+    ):
 
         self.initialize()
 

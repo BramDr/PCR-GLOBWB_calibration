@@ -13,6 +13,7 @@ dataset = "input"
 features_file = input_dir / f"features_{dataset}.csv"
 features = pd.read_csv(features_file, na_filter=False)
 features = features.replace({np.nan: ""})
+features = features["feature"].values
 
 stations_file = prepare_dir / f"stations.parquet"
 stations = pd.read_parquet(stations_file)
@@ -20,8 +21,8 @@ stations = pd.read_parquet(stations_file)
 subsets = stations["subset"].unique()
 subsets = sorted(subsets)
 
-feature = features["feature"].values[-1]
-for feature in features["feature"]:
+feature = features[-1]
+for feature in features:
     print(f"feature: {feature}")
 
     data = AMData().load(directories=[world_dir], features=[feature])

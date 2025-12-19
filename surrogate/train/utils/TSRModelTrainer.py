@@ -1,4 +1,5 @@
 from typing import Iterable
+import warnings
 
 import torch
 import torch.nn as nn
@@ -46,6 +47,7 @@ class TSRModelTrainer(IModelTrainer):
         routing_model: IModel,
         sample_size: int,
         sequence_size: int,
+        gpu_sample_size: int,
         spinup_steps: int,
         integrate_transfer: bool,
         integrate_surrogate: bool,
@@ -53,8 +55,10 @@ class TSRModelTrainer(IModelTrainer):
         loss_fn: nn.Module,
         optimizer: optim.Optimizer,
         scheduler: lr_scheduler.LRScheduler | None = None,
+        landsurface_ytrue_features: list[str] | None = None,
+        routing_ytrue_features: list[str] | None = None,
         gpu: int = 0,
-    ) -> None:
+    ):
 
         trainer = self.build_trainer(
             transfer_model=transfer_model,
@@ -64,10 +68,13 @@ class TSRModelTrainer(IModelTrainer):
             optimizer=optimizer,
             sample_size=sample_size,
             sequence_size=sequence_size,
+            gpu_sample_size=gpu_sample_size,
             spinup_steps=spinup_steps,
             integrate_transfer=integrate_transfer,
             integrate_surrogate=integrate_surrogate,
             derive_discharge=derive_discharge,
+            landsurface_ytrue_features=landsurface_ytrue_features,
+            routing_ytrue_features=routing_ytrue_features,
             gpu=gpu,
         )
 
@@ -79,10 +86,13 @@ class TSRModelTrainer(IModelTrainer):
             optimizer=None,
             sample_size=sample_size,
             sequence_size=sequence_size,
+            gpu_sample_size=gpu_sample_size,
             spinup_steps=spinup_steps,
             integrate_transfer=integrate_transfer,
             integrate_surrogate=integrate_surrogate,
             derive_discharge=derive_discharge,
+            landsurface_ytrue_features=landsurface_ytrue_features,
+            routing_ytrue_features=routing_ytrue_features,
             gpu=gpu,
         )
 
@@ -104,10 +114,13 @@ class TSRModelTrainer(IModelTrainer):
         optimizer: optim.Optimizer | None,
         sample_size: int,
         sequence_size: int,
+        gpu_sample_size: int,
         spinup_steps: int,
         integrate_transfer: bool,
         integrate_surrogate: bool,
         derive_discharge: bool,
+        landsurface_ytrue_features: list[str] | None,
+        routing_ytrue_features: list[str] | None,
         gpu: int = 0,
     ) -> SequenceSuperTrainer:
 
@@ -118,6 +131,16 @@ class TSRModelTrainer(IModelTrainer):
         waterbody_action_surrogate = "NONE"
         if integrate_surrogate:
             waterbody_action_surrogate = "IGNORE"
+
+        for key in transfer_integrate_features.keys():
+            features = transfer_integrate_features[key].keys()
+            for feature in features:
+                if feature in transfer_model.output_features:
+                    continue
+                warnings.warn(
+                    f"Feature {feature} not found in transfer model output features. Skipping integration for this feature."
+                )
+                transfer_integrate_features[key].pop(feature)
 
         # Transfer
         transfer_runners = {}
@@ -159,6 +182,8 @@ class TSRModelTrainer(IModelTrainer):
             runner=surrogate_runner,
             loss_fn=loss_fn,
             optimizer=optimizer,
+            landsurface_features=landsurface_ytrue_features,
+            routing_features=routing_ytrue_features,
         )
         transfer_runners[TRANSFER_TYPES.TRANSFEE] = surrogate_runner
         transfer_trainers[TRANSFER_TYPES.TRANSFEE] = surrogate_trainer
@@ -177,7 +202,7 @@ class TSRModelTrainer(IModelTrainer):
         # Batch
         batch_sampler = BatchSampler(
             batch_size=sample_size,
-            shuffle=False,
+            shuffle=optimizer is not None,
         )
         batch_loader = BatchLoader(sampler=batch_sampler, clone=True)
         batch_runner = BatchRunner(runner=transfer_runner, loader=batch_loader)
@@ -186,12 +211,26 @@ class TSRModelTrainer(IModelTrainer):
             trainer=transfer_trainer,
         )
 
+        # GPU Batch
+        gpu_batch_sampler = BatchSampler(
+            batch_size=gpu_sample_size,
+            shuffle=optimizer is not None,
+        )
+        gpu_batch_loader = BatchLoader(sampler=gpu_batch_sampler)
+        gpu_batch_loader = GpuPrefetcher(loader=gpu_batch_loader, gpu=gpu)
+        gpu_batch_runner = BatchRunner(
+            runner=batch_runner, loader=gpu_batch_loader
+        )
+        gpu_batch_trainer = BatchSuperTrainer(
+            runner=gpu_batch_runner,
+            trainer=batch_trainer,
+        )
+
         # Sequence
         sequence_sampler = SequenceSampler(sequence_size=sequence_size)
         sequence_loader = SequenceLoader(sampler=sequence_sampler)
-        sequence_loader = GpuPrefetcher(loader=sequence_loader, gpu=gpu)
         sequence_runner = SequenceRunner(
-            runner=batch_runner,
+            runner=gpu_batch_runner,
             loader=sequence_loader,
             state_features=[
                 "transfee_landsurface_hidden",
@@ -203,7 +242,7 @@ class TSRModelTrainer(IModelTrainer):
         )
         sequence_trainer = SequenceSuperTrainer(
             runner=sequence_runner,
-            trainer=batch_trainer,
+            trainer=gpu_batch_trainer,
             spinup_steps=spinup_steps,
         )
 
@@ -217,17 +256,29 @@ class TSRModelTrainer(IModelTrainer):
         train_routing_x: torch.Tensor | Iterable[torch.Tensor],
         train_landsurface_ytrue: torch.Tensor | Iterable[torch.Tensor],
         train_routing_ytrue: torch.Tensor | Iterable[torch.Tensor],
-        train_details: dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]],
-        validate_transfer_x: torch.Tensor | Iterable[torch.Tensor] | None = None,
-        validate_landsurface_x: torch.Tensor | Iterable[torch.Tensor] | None = None,
-        validate_routing_x: torch.Tensor | Iterable[torch.Tensor] | None = None,
-        validate_landsurface_ytrue: torch.Tensor | Iterable[torch.Tensor] | None = None,
-        validate_routing_ytrue: torch.Tensor | Iterable[torch.Tensor] | None = None,
+        train_details: (
+            dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]]
+        ),
+        validate_transfer_x: (
+            torch.Tensor | Iterable[torch.Tensor] | None
+        ) = None,
+        validate_landsurface_x: (
+            torch.Tensor | Iterable[torch.Tensor] | None
+        ) = None,
+        validate_routing_x: (
+            torch.Tensor | Iterable[torch.Tensor] | None
+        ) = None,
+        validate_landsurface_ytrue: (
+            torch.Tensor | Iterable[torch.Tensor] | None
+        ) = None,
+        validate_routing_ytrue: (
+            torch.Tensor | Iterable[torch.Tensor] | None
+        ) = None,
         validate_details: (
             dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]] | None
         ) = None,
         verbose: int = 0,
-    ) -> None:
+    ):
 
         required_details = [
             "waterbody_ids",
@@ -241,7 +292,9 @@ class TSRModelTrainer(IModelTrainer):
             train_transfee_routing_x=train_routing_x,
             train_transfee_landsurface_ytrue=train_landsurface_ytrue,
             train_transfee_routing_ytrue=train_routing_ytrue,
-            train_loader_kwargs={k: train_details[k] for k in required_details},
+            train_loader_kwargs={
+                k: train_details[k] for k in required_details
+            },
             validate_transfer_x=validate_transfer_x,
             validate_transfee_landsurface_x=validate_landsurface_x,
             validate_transfee_routing_x=validate_routing_x,

@@ -13,7 +13,12 @@ def store_dataset_transformers(
     out_dir: pl.Path,
     dataset: str,
     subset: str = "train",
-    transformer_types: list = ["standard", "sqrt_standard", "log_standard"],
+    transformer_types: list[str] = [
+        "standard",
+        "sqrt_standard",
+        "log_standard",
+    ],
+    limits: dict[str, tuple[float, float]] | None = None,
     force_output: bool = False,
     verbose: int = 1,
 ):
@@ -43,6 +48,11 @@ def store_dataset_transformers(
             if verbose > 0:
                 print(f"feature: {feature}")
 
+            minimum = False
+            maximum = False
+            if limits is not None:
+                minimum, maximum = limits[feature]
+
             data = AMData().load(
                 directories=[setup_dataset_dir], features=[feature]
             )
@@ -62,7 +72,10 @@ def store_dataset_transformers(
                     print(f"transform_out exists: {transform_out}")
                     continue
 
-                transformer = SuperStandardTransformer()
+                transformer = SuperStandardTransformer(
+                    minimum=minimum,
+                    maximum=maximum,
+                )
 
                 exponent = 1.0
                 log = False
@@ -88,7 +101,11 @@ def store_dataset_transformers(
                 ].values[0]
                 if do_adjust:
                     transformer = SuperStandardTransformer(
-                        exponent=exponent, log=log, base=base
+                        exponent=exponent,
+                        log=log,
+                        base=base,
+                        minimum=minimum,
+                        maximum=maximum,
                     )
                 transformer.fit(data=array)
 

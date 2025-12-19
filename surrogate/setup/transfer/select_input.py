@@ -13,6 +13,7 @@ dataset = "input"
 features_file = input_dir / f"features_{dataset}.csv"
 features = pd.read_csv(features_file, na_filter=False)
 features = features.replace({np.nan: ""})
+features = features["feature"].to_numpy(dtype=str)
 
 cells_file = prepare_dir / f"cells.parquet"
 cells = pd.read_parquet(cells_file)
@@ -20,11 +21,14 @@ cells = pd.read_parquet(cells_file)
 subsets = cells["subset"].unique()
 subsets = sorted(subsets)
 
-feature = features["feature"].values[-1]
-for feature in features["feature"]:
+feature = features[0]
+for feature in features:
     print(f"feature: {feature}")
 
-    data = AMData().load(directories=[world_dir], features=[feature])
+    data = AMData().load(
+        directories=[world_dir],
+        features=[feature],
+    )
     array = data.array
     meta = data.meta
 
@@ -32,17 +36,17 @@ for feature in features["feature"]:
     for subset in subsets:
         print(f"subset: {subset}")
 
-        out_subset_dir = out_dir / subset
-
-        out_dataset_dir = out_subset_dir / dataset
-
         subset_cells = cells.loc[cells["subset"] == subset]
 
         samples = np.array(meta["samples"])
         samples_sel = np.isin(samples, subset_cells.index)
+
         array_sel = array[samples_sel]
         meta_sel = meta.copy()
         meta_sel["samples"] = samples[samples_sel].tolist()
 
         data_sel = AMData(meta=meta_sel, array=array_sel)
+
+        out_subset_dir = out_dir / subset
+        out_dataset_dir = out_subset_dir / dataset
         data_sel.save(directory=out_dataset_dir)
