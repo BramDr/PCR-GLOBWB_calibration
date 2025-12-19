@@ -1,23 +1,28 @@
-from typing import Literal
 import pathlib as pl
 import plotnine as pn
 import pandas as pd
 
 
 def compare_dataset_timeseries(
-    save_dir: pl.Path,
-    save_type: str,
-    other_dir: pl.Path,
-    other_type: str,
+    data_dirs: dict[str, pl.Path],
     out_dir: pl.Path,
     spinup: int = 0,
     statistics: list[str] = ["mean", "median"],
-) -> None:
+    feature_mappings: dict[str, dict[str, str]] | None = None,
+    force_output: bool = True,
+):
+
+    plot_out = out_dir.parent / (out_dir.stem + "_comp_ts.pdf")
+    if plot_out.exists() and not force_output:
+        print(f"exists, skipping")
+        return
 
     ggplts = []
 
+    template_data_dir = next(iter(data_dirs.values()))
     features = [
-        f.name.replace("_ts.csv", "") for f in save_dir.rglob("*_ts.csv")
+        f.name.replace("_ts.csv", "")
+        for f in template_data_dir.rglob("*_ts.csv")
     ]
     features = sorted(features)
 
@@ -25,17 +30,23 @@ def compare_dataset_timeseries(
     for feature in features:
         print(f"feature: {feature}")
 
-        plot_file = save_dir / f"{feature}_ts.csv"
-        save_plot_df = pd.read_csv(plot_file, parse_dates=["date"])
-        save_plot_df["type"] = save_type
+        plot_dfs = []
+        for data_type, data_dir in data_dirs.items():
 
-        plot_file = other_dir / f"{feature}_ts.csv"
-        other_plot_df = pd.read_csv(plot_file, parse_dates=["date"])
-        other_plot_df["type"] = other_type
+            mapped_feature = feature
+            if feature_mappings is not None:
+                if data_type in feature_mappings:
+                    mapped_feature = feature_mappings[data_type].get(
+                        feature, feature
+                    )
 
-        plot_df = pd.concat([save_plot_df, other_plot_df])
+            plot_file = data_dir / f"{mapped_feature}_ts.csv"
+            plot_df = pd.read_csv(plot_file, parse_dates=["date"])
+            plot_df["type"] = data_type
+            plot_dfs.append(plot_df)
+        plot_df = pd.concat(plot_dfs)
 
-        assert not plot_df.isna().values.any()
+        assert not plot_df.isna().values.any(), "plot_df has NaN values"
 
         min_date = plot_df["date"].min()
         spinup_date = min_date + pd.Timedelta(days=spinup)
@@ -78,7 +89,7 @@ def compare_dataset_timeseries(
             mapping=pn.aes(x="date", y="y", group="type", color="type"),
         )
         ggplt += pn.scale_x_date(name="date")
-        ggplt += pn.scale_y_continuous(name=f"value")
+        ggplt += pn.scale_y_continuous(name="value")
         ggplt += pn.scale_fill_discrete(name="type")
         ggplt += pn.scale_color_discrete(name="type")
         ggplt += pn.facet_grid(
@@ -94,6 +105,5 @@ def compare_dataset_timeseries(
         )
         ggplts.append(ggplt)
 
-    plot_out = out_dir.parent / (out_dir.stem + "_compare_ts.pdf")
     plot_out.parent.mkdir(parents=True, exist_ok=True)
     pn.save_as_pdf_pages(ggplts, plot_out)

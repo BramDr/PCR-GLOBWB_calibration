@@ -1,10 +1,13 @@
 import pathlib as pl
 
-from evaluate.utils.save_dataset_histogram import save_dataset_histogram
+from evaluate.utils.save_dataset import save_dataset
+from evaluate.utils.SaveDatasetHistogram import SaveDatasetHistogram
 
 setup_dir = pl.Path("../../../../setup/worldwide/transfer/saves")
 out_dir = pl.Path("saves")
 
-save_dataset_histogram(data_dir=setup_dir, out_dir=out_dir, dataset="input")
+histogram = SaveDatasetHistogram(out_dir=out_dir)
 
-save_dataset_histogram(data_dir=setup_dir, out_dir=out_dir, dataset="output")
+save_dataset(data_dir=setup_dir, dataset="output", functions=[histogram])
+
+save_dataset(data_dir=setup_dir, dataset="input", functions=[histogram])

@@ -1,10 +1,29 @@
 import pathlib as pl
 
-from evaluate.utils.save_dataset_timeseries import save_dataset_timeseries
+from evaluate.utils.save_dataset import save_dataset
+from evaluate.utils.SaveDatasetTimeseries import SaveDatasetTimeseries
+from evaluate.utils.SaveDatasetHistogram import SaveDatasetHistogram
 
 setup_dir = pl.Path("../../../../setup/worldwide/landsurface/saves")
 out_dir = pl.Path("saves")
 
-save_dataset_timeseries(data_dir=setup_dir, out_dir=out_dir, dataset="input")
+histogram = SaveDatasetHistogram(out_dir=out_dir)
+timeseries = SaveDatasetTimeseries(out_dir=out_dir)
 
-save_dataset_timeseries(data_dir=setup_dir, out_dir=out_dir, dataset="output")
+save_dataset(
+    data_dir=setup_dir,
+    dataset="output",
+    functions=[
+        histogram,
+        timeseries,
+    ],
+)
+
+save_dataset(
+    data_dir=setup_dir,
+    dataset="input",
+    functions=[
+        histogram,
+        timeseries,
+    ],
+)
