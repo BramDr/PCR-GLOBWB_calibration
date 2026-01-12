@@ -8,7 +8,7 @@ import numpy as np
 import xarray as xr
 
 selected_domain = None
-if len(sys.argv) > 1:
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
     selected_domain = sys.argv[1]
 
 

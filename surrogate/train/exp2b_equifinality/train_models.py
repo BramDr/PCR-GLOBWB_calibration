@@ -1,4 +1,5 @@
 import pathlib as pl
+import sys
 
 import numpy as np
 import pandas as pd
@@ -11,6 +12,13 @@ from train.utils.TSRModelTrainer import TSRModelTrainer
 from utils.load_data.load_station_ancillary import load_station_ancillary
 from utils.load_data.load_transformers import load_transformers
 from utils.load_data.load_station_tensors import load_station_tensors
+
+nrepeats = 8
+repeats = [i for i in range(nrepeats)]
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
+    selected_repeat = sys.argv[1]
+    print(f"selected_repeat: {selected_repeat}")
+    repeats = [int(selected_repeat)]
 
 prepare_dir = pl.Path("../../prepare/subbasins/saves")
 input_dir = pl.Path("../../setup/input/transfer")
@@ -33,7 +41,6 @@ gpu = 0
 seed = 19920223
 nepochs = 30
 step_size_up = 5
-nrepeats = 8
 
 sample_size = 32
 sequence_size = 256
@@ -106,6 +113,31 @@ function = functions[0]
 for function in functions:
     print(f"function: {function}")
 
+    all_exist = True
+    for repeat in repeats:
+        state_out = (
+            out_dir
+            / functions_subdir
+            / function
+            / repeats_subdir
+            / str(repeat)
+            / "state_dict.pt"
+        )
+        model_out = (
+            out_dir
+            / functions_subdir
+            / function
+            / repeats_subdir
+            / str(repeat)
+            / "model_meta.pkl"
+        )
+        if not state_out.exists() or not model_out.exists():
+            all_exist = False
+            break
+    if all_exist:
+        print("all exists, skipping")
+        continue
+
     # Load transfer x data
     transfer_xs, _ = load_station_tensors(
         setup_dir=transfer_setup_dir,
@@ -164,7 +196,7 @@ for function in functions:
     )
 
     repeat = 0
-    for repeat in range(nrepeats):
+    for repeat in repeats:
         print(f"repeat: {repeat}")
 
         state_out = (

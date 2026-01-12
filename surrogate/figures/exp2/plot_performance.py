@@ -48,7 +48,7 @@ ggplt += pn.facet_grid(
 ggplt += pn.scale_x_discrete(name="Transfer function form")
 ggplt += pn.scale_y_continuous(name="error (% of min-max range)")
 ggplt += pn.scale_fill_grey(name="Experiment", start=0.8, end=0.4)
-ggplt += pn.coord_cartesian(ylim=(0, 8))
+ggplt += pn.coord_cartesian(ylim=(0, 25))
 ggplt += pn.theme(
     panel_background=pn.element_blank(),
     panel_grid_major=pn.element_blank(),
@@ -86,7 +86,7 @@ ggplt += pn.facet_grid(
 ggplt += pn.scale_x_discrete(name="Calibration parameter")
 ggplt += pn.scale_y_continuous(name="error (% of min-max range)")
 ggplt += pn.scale_fill_grey(name="Experiment", start=0.8, end=0.4)
-ggplt += pn.coord_cartesian(ylim=(0, 8))
+ggplt += pn.coord_cartesian(ylim=(0, 25))
 ggplt += pn.theme(
     panel_background=pn.element_blank(),
     panel_grid_major=pn.element_blank(),

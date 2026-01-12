@@ -2,15 +2,15 @@ import pathlib as pl
 import glob
 
 output_dir = pl.Path("output/05min_synthetic")
-# function = "lin_lin"
-# function = "lin_ilin"
-# function = "lin_lin_ilin"
-# function = "lin_pow"
-# function = "lin_ipow"
-# function = "lin_root"
-# function = "lin_iroot"
-# function = "lin_pow_ipow"
-# function = "lin_root_iroot"
+function = "lin_ilin"
+function = "lin_ipow"
+function = "lin_iroot"
+function = "lin_lin"
+function = "lin_lin_ilin"
+function = "lin_pow"
+function = "lin_root"
+function = "lin_pow_ipow"
+function = "lin_root_iroot"
 
 netcdf_dirs = glob.glob(
     str(output_dir / f"**/functions/{function}/**/netcdf/"), recursive=True

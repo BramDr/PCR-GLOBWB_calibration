@@ -8,8 +8,11 @@ import numpy as np
 import netCDF4 as nc
 
 selected_domain = None
-if len(sys.argv) > 1:
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
     selected_domain = sys.argv[1]
+selected_function = None
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 2:
+    selected_function = sys.argv[2]
 
 
 def aggregate_upstream_discharge(
@@ -129,10 +132,13 @@ for domain in domains:
     simulation_domain_dir = simulation_dir / domain
 
     upstream_files = simulation_domain_dir.rglob(
-        "*upstreamDischarge_dailyTot_output.nc"
+        "upstreamDischarge_dailyTot_output.nc"
     )
     upstream_files = sorted(upstream_files)
     for upstream_file in upstream_files:
+        if selected_function is not None:
+            if upstream_file.parent.parent.name != selected_function:
+                continue
         print(f"upstream_file: {upstream_file}")
 
         aggregated_out = (

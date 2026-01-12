@@ -11,13 +11,11 @@ configuration_file = pl.Path(
     "../../../../PCR-GLOBWB/configuration/05min_synthetic.ini"
 )
 prepare_dir = pl.Path("../../../prepare")
-base_dir = pl.Path("../../input")
 input_dir = pl.Path("../../input/landsurface")
 out_dir = pl.Path("saves")
 start = dt.date(2000, 1, 1)
 end = dt.date(2010, 12, 31)
 temporal_fractions = {"train": 1, "validate": 1, "test": 1}
-function = "lin_ilin"
 
 calibration_inputs = [
     "forest_degree_day_factor",
@@ -50,13 +48,6 @@ cells = pd.read_parquet(cells_file)
 
 configuration = cp.RawConfigParser()
 configuration.read(configuration_file)
-
-for section in configuration.sections():
-    for key, value in configuration.items(section):
-        if "{function}" not in value:
-            continue
-        value = value.replace("{function}", function)
-        configuration.set(section, key, value)
 
 for dataset in ["input", "output"]:
     features_file = input_dir / f"features_{dataset}.csv"

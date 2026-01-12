@@ -4,7 +4,7 @@ import pandas as pd
 save_dirs = {
     "exp2a": pl.Path("../../evaluate/predict/exp2a/saves"),
     "exp2b": pl.Path("../../evaluate/predict/exp2b/saves"),
-    # "exp2c": pl.Path("../../evaluate/predict/exp2c/saves"),
+    "exp2c": pl.Path("../../evaluate/predict/exp2c/saves"),
 }
 setup_dir = pl.Path("../../evaluate/setup/worldwide/transfer/saves")
 out_dir = pl.Path("saves")

@@ -689,7 +689,6 @@ class AMData:
                     )
 
                 # Concatenate samples
-                print(metas)
                 meta = metas[0].copy()
                 meta["samples"] = np.concatenate(
                     [meta["samples"] for meta in metas]
@@ -927,8 +926,13 @@ class AMData:
 
     def __repr__(self):
         string = f"{type(self).__name__}"
-        if self.array is not None and self.meta is not None:
-            string += f" with meta [{len(self.meta.keys())} keys] and array [{tuple(self.array.shape)} shape]"
+        if self.meta is not None:
+            string += f" with meta [{len(self.meta.keys())} keys]"
         else:
-            string += f" without meta [None] and array [None]"
+            string += " without meta [None]"
+        string += " and"
+        if self.array is not None:
+            string += f" array [{tuple(self.array.shape)} shape]"
+        else:
+            string += " without array [None]"
         return string

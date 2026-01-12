@@ -17,7 +17,6 @@ out_dir = pl.Path("saves")
 start = dt.date(2000, 1, 1)
 end = dt.date(2010, 12, 31)
 temporal_fractions = {"train": 1, "validate": 1, "test": 1}
-function = "lin_ilin"
 
 calibration_inputs = ["routing_mannings_n_agg"]
 calibration_outputs = [
@@ -40,13 +39,6 @@ stations = pd.read_parquet(stations_file)
 
 configuration = cp.RawConfigParser()
 configuration.read(configuration_file)
-
-for section in configuration.sections():
-    for key, value in configuration.items(section):
-        if "{function}" not in value:
-            continue
-        value = value.replace("{function}", function)
-        configuration.set(section, key, value)
 
 for dataset in ["input", "output"]:
     features_file = input_dir / f"features_{dataset}.csv"

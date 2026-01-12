@@ -8,8 +8,13 @@ import pcraster as pcr
 import netCDF4 as nc
 
 selected_domain = None
-if len(sys.argv) > 1:
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
     selected_domain = sys.argv[1]
+    print(f"selected_domain: {selected_domain}")
+selected_function = None
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 2:
+    selected_function = sys.argv[2]
+    print(f"selected_function: {selected_function}")
 
 
 def upstream_output(
@@ -113,10 +118,13 @@ for domain in domains:
     simulation_domain_dir = simulation_dir / domain
 
     discharge_files = simulation_domain_dir.rglob(
-        "*discharge_dailyTot_output.nc"
+        "discharge_dailyTot_output.nc"
     )
     discharge_files = sorted(discharge_files)
     for discharge_file in discharge_files:
+        if selected_function is not None:
+            if discharge_file.parent.parent.name != selected_function:
+                continue
         print(f"discharge_file: {discharge_file}")
 
         upstream_out = (

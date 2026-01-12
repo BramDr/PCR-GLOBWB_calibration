@@ -1,11 +1,17 @@
 import pathlib as pl
 import datetime as dt
 import configparser as cp
+import sys
 
 import pandas as pd
 import numpy as np
 
 from setup.utils.store_subset_data import store_subset_data
+
+function = "lin_lin"
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
+    function = sys.argv[1]
+    print(f"function: {function}")
 
 configuration_file = pl.Path(
     "../../../../PCR-GLOBWB/configuration/05min_synthetic.ini"
@@ -19,7 +25,6 @@ out_dir = pl.Path("saves")
 start = dt.date(2000, 1, 1)
 end = dt.date(2010, 12, 31)
 temporal_fractions = {"train": 1, "validate": 1, "test": 1}
-function = "lin_ilin"
 
 calibration_inputs = ["routing_mannings_n_agg"]
 calibration_outputs = [

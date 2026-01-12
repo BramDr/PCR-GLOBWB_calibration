@@ -1,5 +1,6 @@
 import pathlib as pl
 
+import numpy as np
 import pandas as pd
 
 from utils.data.AMData import AMData
@@ -119,20 +120,29 @@ def correct_data(
         stations = cells["station"].unique()
         stations = sorted(stations)
 
-        station = stations[0]
-        for station in stations:
+        for feature, value in fixed_features.items():
+            feature_files = save_dataset_dir.rglob(f"{feature}.npz")
+            feature_files = [f for f in feature_files if not f.is_symlink()]
+            feature_files = sorted(feature_files)
+            if len(feature_files) == 0:
+                continue
 
-            station_cells = cells[cells["station"] == station]
-            station_ldd = ldd.loc[station_cells.index]
+            array_out = out_dataset_dir / f"{feature}.npz"
+            meta_out = out_dataset_dir / f"{feature}_meta.json"
+            if array_out.exists() and meta_out.exists():
+                with np.load(array_out) as d:
+                    if all(str(s) in d for s in stations):
+                        if verbose > 0:
+                            print(
+                                f"{feature} for all stations exists, skipping"
+                            )
+                        continue
 
-            for feature, value in fixed_features.items():
-                feature_files = save_dataset_dir.rglob(f"{feature}.npz")
-                feature_files = [
-                    f for f in feature_files if not f.is_symlink()
-                ]
-                feature_files = sorted(feature_files)
-                if len(feature_files) == 0:
-                    continue
+            station = stations[0]
+            for station in stations:
+
+                station_cells = cells[cells["station"] == station]
+                station_ldd = ldd.loc[station_cells.index]
 
                 data = _correct_fixed(
                     feature=feature,
@@ -146,14 +156,29 @@ def correct_data(
                     name=str(station),
                 )
 
-            for feature, replacement_feature in replace_features.items():
-                feature_files = save_dataset_dir.rglob(f"{feature}.npz")
-                feature_files = [
-                    f for f in feature_files if not f.is_symlink()
-                ]
-                feature_files = sorted(feature_files)
-                if len(feature_files) == 0:
-                    continue
+        for feature, replacement_feature in replace_features.items():
+            feature_files = save_dataset_dir.rglob(f"{feature}.npz")
+            feature_files = [f for f in feature_files if not f.is_symlink()]
+            feature_files = sorted(feature_files)
+            if len(feature_files) == 0:
+                continue
+
+            array_out = out_dataset_dir / f"{feature}.npz"
+            meta_out = out_dataset_dir / f"{feature}_meta.json"
+            if array_out.exists() and meta_out.exists():
+                with np.load(array_out) as d:
+                    if all(str(s) in d for s in stations):
+                        if verbose > 0:
+                            print(
+                                f"{feature} for all stations exists, skipping"
+                            )
+                        continue
+
+            station = stations[0]
+            for station in stations:
+
+                station_cells = cells[cells["station"] == station]
+                station_ldd = ldd.loc[station_cells.index]
 
                 data = _correct_replace(
                     feature=feature,
@@ -167,14 +192,29 @@ def correct_data(
                     name=str(station),
                 )
 
-            for feature in flux_features + mean_features:
-                feature_files = save_dataset_dir.rglob(f"{feature}.npz")
-                feature_files = [
-                    f for f in feature_files if not f.is_symlink()
-                ]
-                feature_files = sorted(feature_files)
-                if len(feature_files) == 0:
-                    continue
+        for feature in flux_features + mean_features:
+            feature_files = save_dataset_dir.rglob(f"{feature}.npz")
+            feature_files = [f for f in feature_files if not f.is_symlink()]
+            feature_files = sorted(feature_files)
+            if len(feature_files) == 0:
+                continue
+
+            array_out = out_dataset_dir / f"{feature}.npz"
+            meta_out = out_dataset_dir / f"{feature}_meta.json"
+            if array_out.exists() and meta_out.exists():
+                with np.load(array_out) as d:
+                    if all(str(s) in d for s in stations):
+                        if verbose > 0:
+                            print(
+                                f"{feature} for all stations exists, skipping"
+                            )
+                        continue
+
+            station = stations[0]
+            for station in stations:
+
+                station_cells = cells[cells["station"] == station]
+                station_ldd = ldd.loc[station_cells.index]
 
                 data = _correct_flux_mean(
                     feature=feature,
