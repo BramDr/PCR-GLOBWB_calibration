@@ -9,20 +9,19 @@ from utils.load_data.load_tensors import load_tensors
 setup_dir = pl.Path("../../setup/world/saves")
 train_dir = pl.Path("../../train/exp2c/saves")
 out_dir = pl.Path("saves_world")
-functions_subdir = pl.Path("functions")
 gpu = 0
 subset = "."
 
 sample_size = 256
 
-train_functions_dir = train_dir / functions_subdir
-functions = [d.stem for d in train_functions_dir.iterdir() if d.is_dir()]
-functions = sorted(functions)
+model_subdirs = train_dir.rglob("state_dict.pt")
+model_subdirs = sorted(model_subdirs)
+model_subdirs = [d.parent for d in model_subdirs]
+model_subdirs = [f.relative_to(train_dir) for f in model_subdirs]
 
 # Load template model
-train_functions_dir = train_dir / functions_subdir
-train_function_dir = train_functions_dir / functions[0]
-model = TransferModel.load(save_dir=train_function_dir, gpu=gpu)
+train_model_dir = train_dir / model_subdirs[0]
+model = TransferModel.load(save_dir=train_model_dir, gpu=gpu)
 
 # Load x data
 x, x_meta = load_tensors(
@@ -35,20 +34,18 @@ x, x_meta = load_tensors(
 x = x[subset]
 x_meta = x_meta[subset]
 
-function = functions[0]
-for function in functions:
-    print(f"function: {function}")
+model_subdir = model_subdirs[0]
+for model_subdir in model_subdirs:
+    print(f"model_subdir: {model_subdir}")
 
     # Load model
-    train_functions_dir = train_dir / functions_subdir
-    train_function_dir = train_functions_dir / function
-    model = TransferModel.load(save_dir=train_function_dir, gpu=gpu)
+    model_subdirs = train_dir / model_subdir
+    model = TransferModel.load(save_dir=model_subdirs, gpu=gpu)
 
     all_exist = True
     out_subset_dir = out_dir / subset
-    out_functions_dir = out_subset_dir / functions_subdir
-    out_function_dir = out_functions_dir / function
-    out_dataset_dir = out_function_dir / "output"
+    out_model_dir = out_subset_dir / model_subdir
+    out_dataset_dir = out_model_dir / "output"
     for feature in model.output_features:
         array_file = out_dataset_dir / f"{feature}.npy"
         meta_file = out_dataset_dir / f"{feature}_meta.json"
@@ -80,9 +77,8 @@ for function in functions:
 
     # Store
     out_subset_dir = out_dir / subset
-    out_functions_dir = out_subset_dir / functions_subdir
-    out_function_dir = out_functions_dir / function
-    out_dataset_dir = out_function_dir / "output"
+    out_model_dir = out_subset_dir / model_subdir
+    out_dataset_dir = out_model_dir / "output"
 
     data = AMData(meta=y_meta, array=y)
     data.save(directory=out_dataset_dir)

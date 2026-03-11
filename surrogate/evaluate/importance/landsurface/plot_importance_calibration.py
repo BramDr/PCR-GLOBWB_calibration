@@ -17,14 +17,16 @@ calibration_parameters = [
     "routing_mannings_n",
     "groundwater_baseflow_exponent",
     "groundwater_recession_coefficient",
+    "routing_mannings_n_agg",
 ]
 hydrological_targets = [
     "evapotranspiration",
     "upper_storage_anomaly",
     "total_water_thickness_anomaly",
     "snow_water_equivalent_active",
+    "discharge_flux",
+    "surface_storage_flux_anomaly",
 ]
-
 
 save_dataset_dirs = save_dir.rglob(f"{dataset}/")
 save_dataset_dirs = sorted(save_dataset_dirs)

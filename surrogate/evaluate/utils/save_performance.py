@@ -8,10 +8,12 @@ import pandas as pd
 from utils.data.AMData import AMData
 
 
-def calc_kge(true, predicted):
+def calc_kge(true, predicted, is_anomaly=False):
     r = np.corrcoef(true, predicted)[0, 1]
     alpha = np.std(predicted) / np.std(true)
     beta = np.mean(predicted) / np.mean(true)
+    if is_anomaly:
+        beta = 1
     kge = 1 - np.sqrt((r - 1) ** 2 + (alpha - 1) ** 2 + (beta - 1) ** 2)
     return (kge, r, alpha, beta)
 

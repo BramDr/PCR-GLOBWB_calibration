@@ -254,8 +254,6 @@ class TSRModelTrainer(IModelTrainer):
         train_transfer_x: torch.Tensor | Iterable[torch.Tensor],
         train_landsurface_x: torch.Tensor | Iterable[torch.Tensor],
         train_routing_x: torch.Tensor | Iterable[torch.Tensor],
-        train_landsurface_ytrue: torch.Tensor | Iterable[torch.Tensor],
-        train_routing_ytrue: torch.Tensor | Iterable[torch.Tensor],
         train_details: (
             dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]]
         ),
@@ -268,14 +266,20 @@ class TSRModelTrainer(IModelTrainer):
         validate_routing_x: (
             torch.Tensor | Iterable[torch.Tensor] | None
         ) = None,
+        validate_details: (
+            dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]] | None
+        ) = None,
+        train_landsurface_ytrue: (
+            torch.Tensor | Iterable[torch.Tensor] | None
+        ) = None,
+        train_routing_ytrue: (
+            torch.Tensor | Iterable[torch.Tensor] | None
+        ) = None,
         validate_landsurface_ytrue: (
             torch.Tensor | Iterable[torch.Tensor] | None
         ) = None,
         validate_routing_ytrue: (
             torch.Tensor | Iterable[torch.Tensor] | None
-        ) = None,
-        validate_details: (
-            dict[str, torch.Tensor] | dict[str, Iterable[torch.Tensor]] | None
         ) = None,
         verbose: int = 0,
     ):
@@ -285,25 +289,38 @@ class TSRModelTrainer(IModelTrainer):
             "waterbody_outs",
         ]
 
+        ytrue_kwargs = {}
+        if train_landsurface_ytrue is not None:
+            ytrue_kwargs["train_transfee_landsurface_ytrue"] = (
+                train_landsurface_ytrue
+            )
+        if train_routing_ytrue is not None:
+            ytrue_kwargs["train_transfee_routing_ytrue"] = train_routing_ytrue
+        if validate_landsurface_ytrue is not None:
+            ytrue_kwargs["validate_transfee_landsurface_ytrue"] = (
+                validate_landsurface_ytrue
+            )
+        if validate_routing_ytrue is not None:
+            ytrue_kwargs["validate_transfee_routing_ytrue"] = (
+                validate_routing_ytrue
+            )
+
         return super().run(
             nepochs=nepochs,
             train_transfer_x=train_transfer_x,
             train_transfee_landsurface_x=train_landsurface_x,
             train_transfee_routing_x=train_routing_x,
-            train_transfee_landsurface_ytrue=train_landsurface_ytrue,
-            train_transfee_routing_ytrue=train_routing_ytrue,
             train_loader_kwargs={
                 k: train_details[k] for k in required_details
             },
             validate_transfer_x=validate_transfer_x,
             validate_transfee_landsurface_x=validate_landsurface_x,
             validate_transfee_routing_x=validate_routing_x,
-            validate_transfee_landsurface_ytrue=validate_landsurface_ytrue,
-            validate_transfee_routing_ytrue=validate_routing_ytrue,
             validate_loader_kwargs={
                 k: validate_details[k]
                 for k in required_details
                 if validate_details is not None
             },
+            **ytrue_kwargs,
             verbose=verbose,
         )

@@ -22,8 +22,14 @@ for save_dataset_dir in save_dataset_dirs:
 
     out_dataset_dir = out_dir / dataset_dir
 
-    importance_file = save_dataset_dir / "importance.csv"
-    importance = pd.read_csv(importance_file)
+    importance_files = save_dataset_dir.rglob("*_importance.csv")
+    importance_files = sorted(importance_files)
+
+    importances = []
+    for importance_file in importance_files:
+        importance = pd.read_csv(importance_file)
+        importances.append(importance)
+    importance = pd.concat(importances)
 
     importance = importance.groupby(["in_feature", "out_feature"])
     importance = importance.agg({"mse": "mean"})
