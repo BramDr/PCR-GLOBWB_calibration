@@ -1,0 +1,25 @@
+name: pcrglobwb_surrogate
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python>=3.9
+  - pip
+  - numpy
+  - numba
+  - pyarrow
+  - pandas
+  - plotnine
+  - netCDF4
+  - pcraster
+  - dask
+  - xarray
+  - rioxarray
+  - optuna
+  - scikit-learn
+  - openpyxl
+  - plotly
+  - nbformat>=4.2.0
+  # USE: conda install pytorch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 pytorch-cuda=12.4 -c pytorch -c nvidia
+  # USE: pip install torch torchvision torchaudio
