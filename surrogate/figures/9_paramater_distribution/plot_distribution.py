@@ -3,10 +3,7 @@ import pathlib as pl
 import pandas as pd
 import plotnine as pn
 
-from figures.utils.replace_column_names import (
-    replace_column_names,
-    function_names,
-)
+from figures.utils.mapping import parameter_short_names
 
 evaluate_dir = pl.Path("../../evaluate/setup/transfer/saves")
 out_dir = pl.Path("saves")
@@ -26,8 +23,6 @@ function = functions[0]
 for function in functions:
     print(f"function: {function}")
 
-    function_name = function_names[function]
-
     evaluate_function_dir = evaluate_functions_dir / function
     evaluate_dataset_dir = evaluate_function_dir / dataset
 
@@ -43,19 +38,22 @@ for function in functions:
     histogram = pd.concat(histograms, axis=0, names=["feature", "sample"])
     histogram = histogram.reset_index()
 
-    histogram = replace_column_names(histogram)
+    plot_df = histogram.copy()
 
-    ggplt = pn.ggplot(data=histogram)
+    plot_df["feature_lab"] = plot_df["feature"].map(parameter_short_names)
+    plot_df["feature_lab"] = pd.Categorical(
+        plot_df["feature_lab"],
+        categories=list(parameter_short_names.values()),
+        ordered=True,
+    )
+
+    ggplt = pn.ggplot(data=plot_df)
     ggplt += pn.geom_histogram(
         mapping=pn.aes(x="value", y=pn.after_stat("count")),
         bins=32,
     )
     ggplt += pn.scale_y_log10(name="count (#)")
-    # ggplt += pn.scale_y_continuous(name="count (#)")
-    ggplt += pn.facet_wrap("~feature", scales="free_x")
-    # ggplt += pn.ggtitle(
-    #     f"Parameter distribution for transfer function form {function_name}"
-    # )
+    ggplt += pn.facet_wrap("~feature_lab", scales="free_x")
     ggplt += pn.theme(
         panel_background=pn.element_blank(),
         panel_grid_major=pn.element_blank(),

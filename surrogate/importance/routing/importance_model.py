@@ -31,7 +31,7 @@ out_dir = pl.Path("saves")
 subset = "test"
 gpu = 0
 
-permutations = ["mean", "replace"]
+permutations = ["replace"]
 
 sample_size = 256
 sequence_size = 256

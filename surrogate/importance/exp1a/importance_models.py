@@ -32,7 +32,7 @@ functions_subdir = pl.Path("functions")
 subset = "test"
 gpu = 0
 
-permutations = ["mean", "replace"]
+permutations = ["replace"]
 
 sample_size = 256
 
@@ -74,11 +74,20 @@ for function in functions:
     ys = predicter.run(x=x, verbose=1)
     y = ys["y"]
 
-    importances = []
-
     for feature_index, feature in enumerate(model.input_features):
         print(f"feature: {feature}")
         x_feature = x[..., [feature_index]]
+
+        out_subset_dir = out_dir / subset
+        out_functions_dir = out_subset_dir / functions_subdir
+        out_function_dir = out_functions_dir / function
+        out_dataset_dir = out_function_dir / "output"
+        importance_out = out_dataset_dir / f"{feature}_importance.csv"
+        if importance_out.exists():
+            print("Exists, skipping")
+            continue
+
+        importances = []
 
         for permutation in permutations:
             print(f"permutation: {permutation}")
@@ -89,7 +98,7 @@ for function in functions:
             )
             x[..., [feature_index]] = x_feature_permuted
 
-            ys = predicter.run(x=x, verbose=1)
+            ys = predicter.run(x=x, verbose=0)
             y_permuted = ys["y"]
 
             mse = torch.mean((y - y_permuted) ** 2, dim=0)
@@ -107,14 +116,8 @@ for function in functions:
 
         x[..., [feature_index]] = x_feature
 
-    importance = pd.concat(importances, ignore_index=True)
+        importance = pd.concat(importances, ignore_index=True)
 
-    # Store
-    out_subset_dir = out_dir / subset
-    out_functions_dir = out_subset_dir / functions_subdir
-    out_function_dir = out_functions_dir / function
-    out_dataset_dir = out_function_dir / "output"
-
-    importance_out = out_dataset_dir / "importance.csv"
-    importance_out.parent.mkdir(parents=True, exist_ok=True)
-    importance.to_csv(importance_out, index=False)
+        # Store
+        importance_out.parent.mkdir(parents=True, exist_ok=True)
+        importance.to_csv(importance_out, index=False)

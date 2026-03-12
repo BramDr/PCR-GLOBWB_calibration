@@ -27,21 +27,6 @@ for subset in subsets:
         continue
     print(f"subset: {subset}")
 
-    # Load template model
-    train_model_dir = train_dir / model_subdirs[0]
-    model = TransferModel.load(save_dir=train_model_dir, gpu=gpu)
-
-    # Load x data
-    x, x_meta = load_tensors(
-        setup_dir=setup_dir,
-        dataset="input",
-        features=model.input_features,
-        transformers=model.input_transformers,
-        subsets=[subset],
-    )
-    x = x[subset]
-    x_meta = x_meta[subset]
-
     model_subdir = model_subdirs[0]
     for model_subdir in model_subdirs:
         print(f"model_subdir: {model_subdir}")
@@ -63,6 +48,17 @@ for subset in subsets:
         if all_exist:
             print("exists, skipping")
             continue
+
+        # Load x data
+        x, x_meta = load_tensors(
+            setup_dir=setup_dir,
+            dataset="input",
+            features=model.input_features,
+            transformers=model.input_transformers,
+            subsets=[subset],
+        )
+        x = x[subset]
+        x_meta = x_meta[subset]
 
         # Setup predicter
         predicter = BatchModelPredicter(

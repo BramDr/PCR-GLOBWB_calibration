@@ -33,7 +33,7 @@ repeats_subdir = pl.Path("repeats")
 subset = "test"
 gpu = 0
 
-permutations = ["mean", "replace"]
+permutations = ["replace"]
 
 sample_size = 256
 
