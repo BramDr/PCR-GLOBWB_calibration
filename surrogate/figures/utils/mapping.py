@@ -100,7 +100,10 @@ function_names = {
 
 observation_names = {
     "evapotranspiration": "Evapotranspiration",
+    "runoff": "Runoff",
+    "upper_storage": "Soil upper storage",
     "upper_storage_anomaly": "Soil upper storage anomaly",
+    "total_water_thickness": "Total water thickness",
     "total_water_thickness_anomaly": "Total water thickness anomaly",
     "snow_water_equivalent_active": "Snow cover",
     "discharge_flux": "Discharge",
@@ -108,7 +111,10 @@ observation_names = {
 
 observation_short_names = {
     "evapotranspiration": "evapotranspiration",
+    "runoff": "runoff",
+    "upper_storage": "soil upper stor.",
     "upper_storage_anomaly": "soil upper stor. anom.",
+    "total_water_thickness": "total water thick.",
     "total_water_thickness_anomaly": "total water thick. anom.",
     "snow_water_equivalent_active": "snow cover",
     "discharge_flux": "discharge",

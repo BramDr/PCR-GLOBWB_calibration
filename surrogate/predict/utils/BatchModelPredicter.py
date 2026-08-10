@@ -40,7 +40,8 @@ class BatchModelPredicter(IModelPredicter):
 
         batch_sampler = BatchSampler(batch_size=sample_size)
         batch_loader = BatchLoader(sampler=batch_sampler)
-        batch_loader = GpuPrefetcher(loader=batch_loader, gpu=gpu)
+        if gpu >= 0:
+            batch_loader = GpuPrefetcher(loader=batch_loader, gpu=gpu)
         batch_runner = BatchRunner(loader=batch_loader, runner=model_runner)
         batch_predicter = BatchPredicter(
             predicter=model_predicter, runner=batch_runner

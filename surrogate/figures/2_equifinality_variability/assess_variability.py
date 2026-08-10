@@ -44,14 +44,8 @@ for exp in variability.index.get_level_values("experiment").unique():
             assert len(subset) == nrows
 
 variability_agg = variability.groupby(["experiment", "feature"])
-variability_agg = variability_agg.agg({"variability": "median"})
+variability_agg = variability_agg.agg({"variability": ["median", q25, q75]})
 variability_agg = variability_agg.sort_values(
-    by=["experiment", "variability"], ascending=True
+    by=["experiment", ("variability", "median")], ascending=True
 )
-print(
-    variability_agg.loc[
-        variability_agg.index.get_level_values("experiment").str.contains(
-            "exp2c"
-        )
-    ]
-)
+print(variability_agg)

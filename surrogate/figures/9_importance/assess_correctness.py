@@ -85,5 +85,6 @@ for exp, row in correct.iterrows():
         secondary = "C"
     string += f"{secondary} &"
 
-    string += f"{row['mean']:.2f} ($\\pm$ {row['std']:.2f}) \\\\\n"
+    string += f"{row['mean']:.2f} &"
+    string += f"{row['std']:.2f} \\\\\n"
 print(string)

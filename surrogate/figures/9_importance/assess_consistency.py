@@ -67,33 +67,66 @@ consistent = pd.concat(consistents, ignore_index=True)
 consistent = consistent.set_index(
     ["experiment", "function", "repeat", "out_feature"]
 )
+consistent = consistent.sort_index()
 
-most_common = consistent.groupby(
-    ["experiment", "function", "out_feature"]
-).agg(lambda x: x.value_counts().index[0])
-most_common.columns = ["most_common"]
+feature_size = consistent.groupby(
+    [
+        "experiment",
+        "function",
+        "repeat",
+        "out_feature",
+    ]
+).agg({"features": "count"})
+feature_size.columns = ["feature_size"]
+
+features_unique = consistent.groupby(
+    [
+        "experiment",
+        "function",
+        "out_feature",
+    ]
+).agg(lambda x: x.value_counts().index)
+features_unique.columns = ["features_unique"]
 
 consistent = consistent.merge(
-    most_common,
+    feature_size,
     left_index=True,
     right_index=True,
 )
-consistent["is_common"] = consistent["features"] == consistent["most_common"]
+consistent = consistent.merge(
+    features_unique,
+    left_index=True,
+    right_index=True,
+)
+
+consistent = consistent.reset_index()
+consistent["is_common"] = None
+for idx, row in consistent.iterrows():
+    feature_size_row = row["feature_size"]
+    features_unique_row = row["features_unique"]
+    most_common_row = features_unique_row[:feature_size_row]
+    is_common_row = row["features"] in most_common_row
+    consistent.loc[idx, "is_common"] = is_common_row
 
 consistent_agg = consistent.groupby(
     ["experiment", "function", "repeat", "out_feature"]
 ).agg({"is_common": "max"})
-consistent_agg = consistent_agg.groupby(["out_feature"]).agg(
+
+consistent_agg_print = consistent_agg.agg({"is_common": ["mean", "std"]})
+consistent_agg_print = consistent_agg_print * 100
+print(consistent_agg_print)
+
+consistent_agg_print = consistent_agg.groupby(["out_feature"]).agg(
     {"is_common": ["mean", "std"]}
 )
-consistent_agg.columns = ["mean", "std"]
-consistent_agg = consistent_agg * 100
-consistent_agg.mean()
+consistent_agg_print.columns = ["mean", "std"]
+consistent_agg_print = consistent_agg_print * 100
 
 string = ""
 feature, row = next(iter(consistent_agg.iterrows()))
 for feature, row in consistent_agg.iterrows():
     feature_name = parameter_names[feature]
     string += f"{feature_name} &"
-    string += f" {row['mean']:.2f} ($\\pm$ {row['std']:.2f}) \\\\\n"
+    string += f" {row['mean']:.2f} &"
+    string += f" {row['std']:.2f} \\\\\n"
 print(string)

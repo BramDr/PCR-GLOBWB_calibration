@@ -30,6 +30,8 @@ cells_df = cells_df.loc[cells_df["subset"] != "test"]
 ggplt = pn.ggplot()
 ggplt += pn.geom_map(
     data=coastlines_df,
+    color="grey",
+    size=0.1,
 )
 ggplt += pn.geom_tile(
     pn.aes(x="lon", y="lat", fill="subset"),
@@ -37,10 +39,10 @@ ggplt += pn.geom_tile(
     data=cells_df,
 )
 ggplt += pn.geom_point(
-    pn.aes(x="long", y="lat", fill="subset"),
-    color="black",
+    pn.aes(x="long", y="lat"),
     data=stations_df,
-    size=0.5,
+    shape=".",
+    size=0.1,
 )
 ggplt += pn.coord_fixed(ylim=(-55, 80))
 ggplt += pn.scale_x_continuous(name="longitude (degrees east)")
@@ -54,7 +56,8 @@ ggplt += pn.theme(
     panel_background=pn.element_blank(),
     panel_grid_major=pn.element_blank(),
     panel_grid_minor=pn.element_blank(),
-    figure_size=(8, 3),
+    figure_size=(10, 4),
+    dpi=300
 )
 
 plot_out = out_dir / "cells.pdf"

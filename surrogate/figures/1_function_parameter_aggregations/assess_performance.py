@@ -62,3 +62,11 @@ print(
         )
     ]
 )
+
+performance_agg = performance.groupby(["experiment", "function", "feature"])
+performance_agg = performance_agg.agg({"error": ["median", q25, q75]})
+performance_agg.columns = ["median", "q25", "q75"]
+# aggregate by experiment, selecting the row with the worst q75 error
+performance_agg = performance_agg.reset_index()
+worst_idx = performance_agg.groupby("experiment")["q75"].idxmax()
+print(performance_agg.loc[worst_idx])
