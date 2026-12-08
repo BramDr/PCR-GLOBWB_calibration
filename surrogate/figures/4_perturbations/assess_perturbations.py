@@ -21,7 +21,7 @@ for performance_file in performance_files:
     performance_relative = performance_file.relative_to(save_dir)
     parts = performance_relative.parts
     experiment = parts[0]
-    experiment = experiment.replace("_perturbated", "")
+    experiment = experiment.replace("_perturbed", "")
     performance = pd.read_csv(
         performance_file,
         index_col=["function", "perturbation", "feature", "sample"],

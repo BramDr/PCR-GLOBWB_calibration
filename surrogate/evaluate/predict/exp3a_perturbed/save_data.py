@@ -3,7 +3,7 @@ import pathlib as pl
 from evaluate.utils.save_dataset import save_dataset
 from evaluate.utils.SaveDatasetHistogram import SaveDatasetHistogram
 
-predict_dir = pl.Path("../../../predict/exp3a_perturbated/saves")
+predict_dir = pl.Path("../../../predict/exp3a_perturbed/saves")
 out_dir = pl.Path("saves")
 
 hist = SaveDatasetHistogram(out_dir=out_dir)

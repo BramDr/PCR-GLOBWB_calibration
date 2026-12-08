@@ -14,7 +14,7 @@ if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
 
 
 setup_dir = pl.Path("../../setup/worldwide/transfer/saves")
-train_dir = pl.Path("../../train/exp3a_perturbated/saves")
+train_dir = pl.Path("../../train/exp3a_perturbed/saves")
 out_dir = pl.Path("saves")
 gpu = 0
 

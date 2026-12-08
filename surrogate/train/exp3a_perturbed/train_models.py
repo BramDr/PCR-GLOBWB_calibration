@@ -27,10 +27,10 @@ routing_setup_dir = pl.Path("../../setup/worldwide/routing/saves")
 landsurface_train_dir = pl.Path("../../train/landsurface/saves")
 routing_train_dir = pl.Path("../../train/routing/saves")
 landsurface_predict_dir = pl.Path(
-    "../../predict/worldwide_perturbated/surrogate/landsurface/saves"
+    "../../predict/worldwide_perturbed/surrogate/landsurface/saves"
 )
 routing_predict_dir = pl.Path(
-    "../../predict/worldwide_perturbated/surrogate/routing/saves"
+    "../../predict/worldwide_perturbed/surrogate/routing/saves"
 )
 transform_dir = pl.Path("../../transform/transfer/saves")
 out_dir = pl.Path("saves")

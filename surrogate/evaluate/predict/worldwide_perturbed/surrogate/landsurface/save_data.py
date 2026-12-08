@@ -5,7 +5,7 @@ from evaluate.utils.SaveDatasetTimeseries import SaveDatasetTimeseries
 from evaluate.utils.SaveDatasetHistogram import SaveDatasetHistogram
 
 predict_dir = pl.Path(
-    "../../../../../predict/worldwide_perturbated/surrogate/routing/saves"
+    "../../../../../predict/worldwide_perturbed/surrogate/landsurface/saves"
 )
 out_dir = pl.Path("saves")
 

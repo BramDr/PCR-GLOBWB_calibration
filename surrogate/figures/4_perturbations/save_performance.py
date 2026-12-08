@@ -1,7 +1,7 @@
 import pathlib as pl
 import pandas as pd
 
-save_dirs = [pl.Path("exp3a_perturbated/saves")]
+save_dirs = [pl.Path("exp3a_perturbed/saves")]
 setup_dir = pl.Path("../../evaluate/setup/worldwide/transfer/saves")
 predict_dir = pl.Path("../../evaluate/predict")
 out_dir = pl.Path("saves")
