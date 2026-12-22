@@ -2,11 +2,59 @@ import pathlib as pl
 import pandas as pd
 
 save_dirs = [pl.Path("exp3a_perturbed/saves")]
+# Unperturbed end points of the perturbation axis, added for the functions
+# present in the perturbed experiment: factor 0 trains on the surrogate's own
+# predictions (exp2a), factor 1 on the PCR-GLOBWB output (exp3a)
+end_point_dirs = {
+    "0.00": pl.Path("exp2a/saves"),
+    "1.00": pl.Path("exp3a/saves"),
+}
 setup_dir = pl.Path("../../evaluate/setup/worldwide/transfer/saves")
 predict_dir = pl.Path("../../evaluate/predict")
 out_dir = pl.Path("saves")
 subset = "test"
 dataset = "output"
+
+
+def load_values(
+    predict_dataset_dir: pl.Path,
+    setup_dataset_dir: pl.Path,
+) -> pd.DataFrame:
+    features = [
+        f.name.replace("_hi.csv", "")
+        for f in predict_dataset_dir.rglob("*_hi.csv")
+    ]
+    features = sorted(features)
+    assert len(features) > 0, f"no features in {predict_dataset_dir}"
+
+    feature_values = {}
+    feature = features[0]
+    for feature in features:
+
+        predict_file = predict_dataset_dir / f"{feature}_hi.csv"
+        predict_values = pd.read_csv(predict_file, index_col="sample")
+
+        setup_file = setup_dataset_dir / f"{feature}_hi.csv"
+        setup_values = pd.read_csv(setup_file, index_col="sample")
+
+        values = pd.merge(
+            predict_values,
+            setup_values,
+            how="outer",
+            left_index=True,
+            right_index=True,
+            suffixes=("_save", "_setup"),
+        )
+        assert not values.isna().any().any()
+
+        feature_values[feature] = values
+    values = pd.concat(
+        feature_values,
+        axis=0,
+        names=["feature", "sample"],
+    )
+    return values
+
 
 save_dir = save_dirs[0]
 for save_dir in save_dirs:
@@ -38,39 +86,27 @@ for save_dir in save_dirs:
 
         setup_dataset_dir = setup_dir / "/".join(parts[2:-3]) / parts[-1]
 
-        features = [
-            f.name.replace("_hi.csv", "")
-            for f in predict_dataset_dir.rglob("*_hi.csv")
-        ]
-        features = sorted(features)
-
-        feature_values = {}
-        feature = features[0]
-        for feature in features:
-
-            predict_file = predict_dataset_dir / f"{feature}_hi.csv"
-            predict_values = pd.read_csv(predict_file, index_col="sample")
-
-            setup_file = setup_dataset_dir / f"{feature}_hi.csv"
-            setup_values = pd.read_csv(setup_file, index_col="sample")
-
-            values = pd.merge(
-                predict_values,
-                setup_values,
-                how="outer",
-                left_index=True,
-                right_index=True,
-                suffixes=("_save", "_setup"),
-            )
-            assert not values.isna().any().any()
-
-            feature_values[feature] = values
-        values = pd.concat(
-            feature_values,
-            axis=0,
-            names=["feature", "sample"],
+        values = load_values(
+            predict_dataset_dir=predict_dataset_dir,
+            setup_dataset_dir=setup_dataset_dir,
         )
         dataset_values[(function, perturbation)] = values
+
+    functions = sorted(set(function for function, _ in dataset_values))
+    for perturbation, end_point_dir in end_point_dirs.items():
+        for function in functions:
+            function_dir = pl.Path(subset) / "functions" / function / dataset
+            predict_dataset_dir = predict_dir / end_point_dir / function_dir
+            print(f"dataset_dir: {predict_dataset_dir.relative_to(predict_dir)}")
+
+            setup_dataset_dir = setup_dir / function_dir
+
+            values = load_values(
+                predict_dataset_dir=predict_dataset_dir,
+                setup_dataset_dir=setup_dataset_dir,
+            )
+            dataset_values[(function, perturbation)] = values
+
     values = pd.concat(
         dataset_values,
         axis=0,
