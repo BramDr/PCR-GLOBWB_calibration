@@ -1,25 +1,23 @@
-name: pcrglobwb_surrogate
+name: dPL_experiments
 
 channels:
   - conda-forge
 
 dependencies:
-  - python>=3.9
+  - python=3.14
   - pip
   - numpy
+  - scipy
   - numba
   - pyarrow
   - pandas
+  - geopandas
   - plotnine
-  - netCDF4
-  - pcraster
-  - dask
+  - matplotlib
+  - netcdf4
+  - pcraster=4.4.2
   - xarray
-  - rioxarray
-  - optuna
   - scikit-learn
-  - openpyxl
-  - plotly
-  - nbformat>=4.2.0
-  # USE: conda install pytorch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 pytorch-cuda=12.4 -c pytorch -c nvidia
-  # USE: pip install torch torchvision torchaudio
+  - ipykernel
+  - cuda-version=12.9
+  - pytorch-gpu

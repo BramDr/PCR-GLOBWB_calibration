@@ -1,8 +1,10 @@
 import pathlib as pl
+import sys
 
 domains = [f"M{d:02d}" for d in range(1, 54)]
 
-configuration_files = [pl.Path("05min_artificial.ini")]
+# Optionally pass the file(s) to subset, e.g. the independent parameter run
+configuration_files = [pl.Path(f) for f in sys.argv[1:]] or [pl.Path("05min_artificial.ini")]
 
 configuration_file = configuration_files[0]
 for configuration_file in configuration_files:

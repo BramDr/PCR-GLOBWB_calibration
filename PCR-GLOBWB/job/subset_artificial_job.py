@@ -1,9 +1,11 @@
 import pathlib as pl
+import sys
 import re
 
 domains = [f"M{d:02d}" for d in range(1, 54)]
 
-job_files = [pl.Path("05min_artificial.sh")]
+# Optionally pass the file(s) to subset, e.g. the independent parameter run
+job_files = [pl.Path(f) for f in sys.argv[1:]] or [pl.Path("05min_artificial.sh")]
 
 job_file = job_files[0]
 for job_file in job_files:
