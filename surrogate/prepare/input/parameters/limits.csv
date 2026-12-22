@@ -1,0 +1,10 @@
+parameter,min,max,distribution
+KSat1,0.15,4.00,uniform
+KSat2,0.15,4.00,uniform
+poreSizeBeta1,3,6,uniform
+poreSizeBeta2,3,6,uniform
+recessionCoeff,0.0005,0.0700,uniform
+baseflow_exponent,1.0,2.0,uniform
+arnoBeta,0.001,10,uniform
+manningsN,0.025,0.150,uniform
+degreeDayFactor,0.001,0.005,uniform
