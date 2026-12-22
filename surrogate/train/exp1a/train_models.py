@@ -1,4 +1,5 @@
 import pathlib as pl
+import sys
 
 import numpy as np
 import pandas as pd
@@ -42,6 +43,9 @@ setup_subset_dir = setup_dir / subset
 setup_functions_dir = setup_subset_dir / functions_subdir
 functions = [d.stem for d in setup_functions_dir.iterdir() if d.is_dir()]
 functions = sorted(functions)
+
+if len(sys.argv) > 1:
+    functions = [functions[int(sys.argv[1])]]
 
 # Load x transformers
 x_transformers = load_transformers(

@@ -64,6 +64,10 @@ setup_functions_dir = setup_subset_dir / functions_subdir
 functions = [d.stem for d in setup_functions_dir.iterdir() if d.is_dir()]
 functions = sorted(functions)
 
+if len(sys.argv) > 2:
+    functions = [functions[int(sys.argv[2])]]
+    print(f"selected_function: {functions[0]}")
+
 # Load landsurface model
 landsurface_model = SurrogateModel.load(
     save_dir=landsurface_train_dir,
@@ -186,7 +190,7 @@ for function in functions:
 
     repeat = 0
     for repeat in repeats:
-        print(f"repeat: {repeat}")
+        print(f"repeat: {repeat}, seed: {seed + repeat + 1}")
 
         state_out = (
             out_dir
@@ -219,7 +223,7 @@ for function in functions:
             input_transformers=x_transformers,
             output_transformers=y_transformers,
             gpu=gpu,
-            seed=seed,
+            seed=seed + repeat + 1,
         )
 
         # Setup loss, optimizer and scheduler
@@ -252,6 +256,7 @@ for function in functions:
             optimizer=optimizer,
             scheduler=scheduler,
             gpu=gpu,
+            seed=seed + repeat + 1,
         )
 
         # Train
