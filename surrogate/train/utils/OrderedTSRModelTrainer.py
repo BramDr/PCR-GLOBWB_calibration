@@ -58,6 +58,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         optimizer: optim.Optimizer,
         scheduler: lr_scheduler.LRScheduler | None = None,
         gpu: int = 0,
+        seed: int = 19920223,
     ):
 
         trainer = self.build_trainer(
@@ -75,6 +76,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
             integrate_surrogate=integrate_surrogate,
             derive_discharge=derive_discharge,
             gpu=gpu,
+            seed=seed,
         )
 
         validater = self.build_trainer(
@@ -92,6 +94,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
             integrate_surrogate=integrate_surrogate,
             derive_discharge=derive_discharge,
             gpu=gpu,
+            seed=seed,
         )
 
         super().__init__(
@@ -119,6 +122,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         integrate_surrogate: bool,
         derive_discharge: bool,
         gpu: int = 0,
+        seed: int = 19920223,
     ) -> SequenceSuperTrainer:
 
         final_features = []
@@ -177,6 +181,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         batch_sampler = BatchSampler(
             batch_size=sample_size,
             shuffle=optimizer is not None,
+            seed=seed,
         )
         batch_loader = BatchLoader(sampler=batch_sampler, clone=True)
         batch_runner = BatchRunner(runner=transfer_runner, loader=batch_loader)
@@ -185,6 +190,7 @@ class OrderedTSRModelTrainer(IModelTrainer):
         gpu_batch_sampler = BatchSampler(
             batch_size=gpu_sample_size,
             shuffle=optimizer is not None,
+            seed=seed,
         )
         gpu_batch_loader = BatchLoader(sampler=gpu_batch_sampler)
         gpu_batch_loader = GpuPrefetcher(loader=gpu_batch_loader, gpu=gpu)
