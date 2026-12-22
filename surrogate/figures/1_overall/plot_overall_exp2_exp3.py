@@ -19,6 +19,8 @@ for performance_file in performance_files:
     performance_relative = performance_file.relative_to(save_dir)
     parts = performance_relative.parts
     experiment = parts[0]
+    if experiment[3] == "1":
+        continue
     performance = pd.read_csv(
         performance_file,
         index_col=["function", "feature", "sample"],

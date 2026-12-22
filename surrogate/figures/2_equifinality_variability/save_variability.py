@@ -1,75 +1,58 @@
+import itertools
 import pathlib as pl
+
 import pandas as pd
 
-
-save_dirs = [
-    pl.Path("exp2c_equifinality/saves"),
-]
+experiments = ["exp2c", "exp3c"]
+nrepeats = 8
+repeats = ["base"] + [str(r) for r in range(nrepeats)]
+setup_dir = pl.Path("../../evaluate/setup/worldwide/transfer/saves/test/functions")
 predict_dir = pl.Path("../../evaluate/predict")
 out_dir = pl.Path("saves")
-subset = "test"
-dataset = "output"
 
-save_dir = save_dirs[0]
-for save_dir in save_dirs:
-    print(f"save_dir: {save_dir}")
+variabilities = {}
+for experiment in experiments:
+    functions_dir = predict_dir / f"{experiment}_equifinality" / "saves/test/functions"
+    base_functions_dir = predict_dir / experiment / "saves/test/functions"
+    function_dirs = sorted(d for d in functions_dir.iterdir() if d.is_dir())
+    assert len(function_dirs) == 9, functions_dir
 
-    parts = save_dir.parts
-    experiment = parts[0]
+    for function_dir in function_dirs:
+        function = function_dir.name
+        print(f"experiment: {experiment}, function: {function}")
+        for setup_file in sorted((setup_dir / function / "output").glob("*_hi.csv")):
+            feature = setup_file.name.replace("_hi.csv", "")
+            true = pd.read_csv(setup_file, index_col="sample")["value"]
+            repeat_dirs = {
+                r: function_dir / "repeats" / r for r in repeats if r != "base"
+            }
+            repeat_dirs["base"] = base_functions_dir / function
+            values = pd.DataFrame(
+                {
+                    r: pd.read_csv(
+                        repeat_dirs[r] / "output" / setup_file.name,
+                        index_col="sample",
+                    )["value"]
+                    for r in repeats
+                }
+            )
+            assert values.index.sort_values().equals(true.index.sort_values())
+            assert not values.isna().any().any()
+            reference = (true.max() - true.min()) / 100
 
-    out_experiment_dir = out_dir / experiment
-    variability_out = out_experiment_dir / "variability.csv"
-    # if variability_out.exists():
-    #     print(f"Skipping existing experiment: {experiment}")
-    #     continue
-
-    predict_save_dir = predict_dir / save_dir
-    predict_subset_dir = predict_save_dir / subset
-    predict_dataset_dirs = predict_subset_dir.rglob(f"{dataset}/")
-    predict_dataset_dirs = sorted(predict_dataset_dirs)
-
-    dataset_values = {}
-    predict_dataset_dir = predict_dataset_dirs[0]
-    for predict_dataset_dir in predict_dataset_dirs:
-        dataset_dir = predict_dataset_dir.relative_to(predict_dir)
-        print(f"dataset_dir: {dataset_dir}")
-
-        parts = dataset_dir.parts
-        repeat = parts[-2]
-        function = parts[-4]
-
-        features = [
-            f.name.replace("_hi.csv", "")
-            for f in predict_dataset_dir.rglob("*_hi.csv")
-        ]
-        features = sorted(features)
-
-        feature_values = {}
-        feature = features[0]
-        for feature in features:
-
-            predict_file = predict_dataset_dir / f"{feature}_hi.csv"
-            values = pd.read_csv(predict_file, index_col="sample")
-            feature_values[feature] = values
-        values = pd.concat(
-            feature_values,
-            axis=0,
-            names=["feature", "sample"],
-        )
-        dataset_values[(function, repeat)] = values
-    values = pd.concat(
-        dataset_values,
-        axis=0,
-        names=["function", "repeat", "feature", "sample"],
-    )
-
-    variability = values.copy()
-    variability = variability.groupby(["function", "feature", "sample"])
-    variability = variability.agg({"value": ["mean", "std"]})
-    variability.columns = ["mean", "std"]
-    variability["variability"] = variability["std"] / variability["mean"] * 100
-
-    variability = variability.drop(columns=["mean", "std"])
-
-    variability_out.parent.mkdir(parents=True, exist_ok=True)
-    variability.to_csv(variability_out, index=True)
+            pairs = list(itertools.combinations(repeats, 2))
+            difference = sum((values[a] - values[b]).abs() for a, b in pairs)
+            result = pd.DataFrame(
+                {
+                    "variability": values.std(axis=1) / values.mean(axis=1) * 100,
+                    "difference": difference / len(pairs) / reference,
+                }
+            )
+            for r in repeats:
+                result[f"error_{r}"] = (values[r] - true).abs() / reference
+            variabilities[(experiment, function, feature)] = result
+variability = pd.concat(
+    variabilities, names=["experiment", "function", "feature", "sample"]
+)
+out_dir.mkdir(parents=True, exist_ok=True)
+variability.to_parquet(out_dir / "variability.parquet")

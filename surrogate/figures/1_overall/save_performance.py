@@ -2,6 +2,9 @@ import pathlib as pl
 import pandas as pd
 
 save_dirs = [
+    pl.Path("exp1a/saves"),
+    pl.Path("exp2a/saves"),
+    pl.Path("exp2b/saves"),
     pl.Path("exp2bc/saves"),
     pl.Path("exp2c/saves"),
     pl.Path("exp3a/saves"),

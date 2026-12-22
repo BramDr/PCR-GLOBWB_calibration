@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 
 from utils.data.AMData import AMData
-from figures.simulation_performance.utils.calc_kge import calc_kge
+from evaluate.utils.save_performance import calc_kge
 
 
 setup_dir = pl.Path("../../predict/worldwide/surrogate/{model}/saves/test")
