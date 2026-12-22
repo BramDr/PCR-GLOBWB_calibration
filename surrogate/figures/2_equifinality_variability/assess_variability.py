@@ -12,25 +12,8 @@ def q75(x):
 
 save_dir = pl.Path("saves")
 
-variability_files = save_dir.rglob("variability.csv")
-variability_files = sorted(variability_files)
-
-variabilitys = {}
-for variability_file in variability_files:
-    variability_relative = variability_file.relative_to(save_dir)
-    parts = variability_relative.parts
-    experiment = parts[0]
-    experiment = experiment.replace("_equifinality", "")
-    variability = pd.read_csv(
-        variability_file,
-        index_col=["function", "feature", "sample"],
-    )
-    variabilitys[experiment] = variability
-variability = pd.concat(
-    variabilitys,
-    axis=0,
-    names=["experiment", "function", "feature", "sample"],
-)
+variability = pd.read_parquet(save_dir / "variability.parquet")
+variability = variability.sort_index()
 
 exp = variability.index.get_level_values("experiment")[0]
 fun = variability.index.get_level_values("function")[0]
@@ -43,9 +26,11 @@ for exp in variability.index.get_level_values("experiment").unique():
             subset = variability.loc[(exp, fun, feat), :]
             assert len(subset) == nrows
 
-variability_agg = variability.groupby(["experiment", "feature"])
-variability_agg = variability_agg.agg({"variability": ["median", q25, q75]})
-variability_agg = variability_agg.sort_values(
-    by=["experiment", ("variability", "median")], ascending=True
-)
-print(variability_agg)
+for column in ["variability", "difference"]:
+    print(f"\n{column}")
+    variability_agg = variability.groupby(["experiment", "feature"])
+    variability_agg = variability_agg.agg({column: ["median", q25, q75]})
+    variability_agg = variability_agg.sort_values(
+        by=["experiment", (column, "median")], ascending=True
+    )
+    print(variability_agg)
