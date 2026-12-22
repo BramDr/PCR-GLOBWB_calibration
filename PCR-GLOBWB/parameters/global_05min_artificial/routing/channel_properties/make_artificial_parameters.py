@@ -1,6 +1,8 @@
 import pathlib as pl
 import pcraster as pcr
 import pandas as pd
+import zlib
+
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -24,30 +26,32 @@ west = lons[0] - cellSize / 2
 north = lats[0] + cellSize / 2
 pcr.setclone(nrRows, nrCols, cellSize, west, north)
 
-np.random.seed(19920223)
+seed = 19920223
 
 variable = variables[0]
 for variable in variables:
     print(f"variable: {variable}")
+
+    rng = np.random.default_rng([seed, zlib.crc32(variable.encode())])
 
     value_min = limits.loc[variable, "min"]
     value_max = limits.loc[variable, "max"]
     value_distribution = limits.loc[variable, "distribution"]
 
     if value_distribution == "log":
-        rand_array = np.random.lognormal(size=(len(lats), len(lons)))
+        rand_array = rng.lognormal(size=(len(lats), len(lons)))
         replace = rand_array > 10
-        rand_array[replace] = np.random.rand(replace.sum()) * 10
+        rand_array[replace] = rng.random(replace.sum()) * 10
         rand_array = rand_array / 10  # Scale to [0, 1]
     elif value_distribution == "normal":
-        rand_array = np.random.normal(0, 1, size=(len(lats), len(lons)))
+        rand_array = rng.normal(0, 1, size=(len(lats), len(lons)))
         replace = rand_array < -2
-        rand_array[replace] = np.random.rand(replace.sum()) * 2
+        rand_array[replace] = rng.random(replace.sum()) * 2
         replace = rand_array > 2
-        rand_array[replace] = np.random.rand(replace.sum()) * 2
+        rand_array[replace] = rng.random(replace.sum()) * 2
         rand_array = (rand_array + 2) / 4  # Scale to [0, 1]
     elif value_distribution == "uniform":
-        rand_array = np.random.rand(len(lats), len(lons))
+        rand_array = rng.random((len(lats), len(lons)))
     else:
         raise ValueError(f"Unknown distribution: {value_distribution}")
 
