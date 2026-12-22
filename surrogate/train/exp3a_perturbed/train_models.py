@@ -14,10 +14,6 @@ from utils.load_data.load_tensors import load_tensors
 from utils.load_data.load_ancillary import load_ancillary
 
 perturbation_factors = [0.1, 0.25, 0.5, 0.75, 0.9]
-if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
-    selected_factor = perturbation_factors[int(sys.argv[1])]
-    print(f"selected_factor: {selected_factor}")
-    perturbation_factors = [selected_factor]
 
 prepare_dir = pl.Path("../../prepare/worldwide/saves")
 input_dir = pl.Path("../../setup/input/transfer")
@@ -73,6 +69,18 @@ setup_functions_dir = setup_subset_dir / functions_subdir
 functions = [d.stem for d in setup_functions_dir.iterdir() if d.is_dir()]
 functions = sorted(functions)
 
+tasks = [
+    (function, factor)
+    for function in functions
+    for factor in perturbation_factors
+]
+print(f"tasks: {len(tasks)}")
+
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
+    task_index = int(sys.argv[1])
+    tasks = [tasks[task_index]]
+    print(f"task_index: {task_index}, task: {tasks[0]}")
+
 # Load landsurface model
 landsurface_model = SurrogateModel.load(
     save_dir=landsurface_train_dir,
@@ -108,12 +116,14 @@ y_transformers = load_transformers(
     features=out_features,
 )
 
-function = functions[0]
-for function in functions:
+task_functions = list(dict.fromkeys(f for f, _ in tasks))
+function = task_functions[0]
+for function in task_functions:
     print(f"function: {function}")
+    function_factors = [p for f, p in tasks if f == function]
 
     all_exists = True
-    for factor in perturbation_factors:
+    for factor in function_factors:
         out_functions_dir = out_dir / functions_subdir
         out_function_dir = out_functions_dir / function
         out_perturbations_dir = out_function_dir / perturbations_subdir
@@ -154,8 +164,8 @@ for function in functions:
         function=function,
     )
 
-    factor = perturbation_factors[0]
-    for factor in perturbation_factors:
+    factor = function_factors[0]
+    for factor in function_factors:
         print(f"factor: {factor}")
 
         out_functions_dir = out_dir / functions_subdir

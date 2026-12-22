@@ -33,9 +33,7 @@ subset = performance.loc[(exp, fun, pert, feat), :]
 nrows = len(subset)
 for exp in performance.index.get_level_values("experiment").unique():
     for fun in performance.index.get_level_values("function").unique():
-        for pert in performance.index.get_level_values(
-            "perturbation"
-        ).unique():
+        for pert in performance.index.get_level_values("perturbation").unique():
             for feat in performance.index.get_level_values("feature").unique():
                 subset = performance.loc[(exp, fun, pert, feat), :]
                 assert len(subset) == nrows
@@ -43,12 +41,15 @@ for exp in performance.index.get_level_values("experiment").unique():
 plot_df = performance
 plot_df = plot_df.reset_index()
 
+perturbation_labs = {0.0: "0% (Exp. 2A)", 1.0: "100% (Exp. 3A)"}
+perturbations = sorted(plot_df["perturbation"].unique())
+categories = [perturbation_labs.get(f, f"{f * 100:.0f}%") for f in perturbations]
 plot_df["perturbation_lab"] = [
-    f"{f * 100:.0f}%" for f in plot_df["perturbation"]
+    perturbation_labs.get(f, f"{f * 100:.0f}%") for f in plot_df["perturbation"]
 ]
 plot_df["perturbation_lab"] = pd.Categorical(
     plot_df["perturbation_lab"],
-    categories=["10%", "25%", "50%", "75%", "90%"],
+    categories=categories,
     ordered=True,
 )
 
@@ -70,7 +71,7 @@ ggplt += pn.scale_fill_grey(
 )
 ggplt += pn.ggtitle(
     title="Transfer performance",
-    subtitle="under perturbated observations",
+    subtitle="under perturbed observations",
 )
 ggplt += pn.theme(
     panel_background=pn.element_blank(),

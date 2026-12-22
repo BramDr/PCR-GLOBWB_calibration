@@ -20,10 +20,14 @@ gpu = 0
 
 sample_size = 256
 
-model_subdirs = train_dir.rglob("state_dict.pt")
+model_subdirs = train_dir.rglob("model_meta.pkl")
 model_subdirs = sorted(model_subdirs)
 model_subdirs = [d.parent for d in model_subdirs]
 model_subdirs = [f.relative_to(train_dir) for f in model_subdirs]
+
+perturbation_names = [f"{p:.2f}" for p in perturbation_factors]
+model_subdirs = [d for d in model_subdirs if d.name in perturbation_names]
+print(f"models: {len(model_subdirs)}")
 
 subsets = [d.stem for d in setup_dir.iterdir() if d.is_dir()]
 subsets = sorted(subsets)

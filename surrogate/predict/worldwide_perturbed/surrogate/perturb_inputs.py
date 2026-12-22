@@ -1,101 +1,109 @@
 import pathlib as pl
+import sys
 
 from utils.data.AMData import AMData
 
 setup_dir = pl.Path("../../../setup/worldwide")
 predict_dir = pl.Path("../../worldwide/surrogate")
 out_dir = pl.Path(".")
-subsets = ["train", "validate", "test"]
+subsets = ["train", "validate"]
 dataset = "output"
 perturbations_subdir = pl.Path("perturbations")
 perturbation_factors = [0.1, 0.25, 0.5, 0.75, 0.9]
 
+dataset_dirs = []
 save_dirs = predict_dir.rglob(f"saves/")
 save_dirs = sorted(save_dirs)
-save_dir = save_dirs[0]
 for save_dir in save_dirs:
-    save_relative = save_dir.relative_to(predict_dir)
-    print(f"save_relative: {save_relative}")
-
-    subset = subsets[0]
     for subset in subsets:
-        print(f"subset: {subset}")
         subset_dir = save_dir / subset
-        dataset_dirs = subset_dir.rglob(f"{dataset}/")
-        dataset_dirs = sorted(dataset_dirs)
-        dataset_dir = dataset_dirs[0]
-        for dataset_dir in dataset_dirs:
-            dataset_relative = dataset_dir.relative_to(predict_dir)
-            print(f"dataset_relative: {dataset_relative}")
+        subset_dataset_dirs = subset_dir.rglob(f"{dataset}/")
+        subset_dataset_dirs = sorted(subset_dataset_dirs)
+        dataset_dirs.extend(subset_dataset_dirs)
+print(f"dataset_dirs: {len(dataset_dirs)}")
 
-            setup_dataset_dir = setup_dir / dataset_relative
+if sys.argv[0] == pl.Path(__file__).name and len(sys.argv) > 1:
+    task_index = int(sys.argv[1])
+    print(f"task_index: {task_index}")
+    dataset_dirs = [dataset_dirs[task_index]]
 
-            features = dataset_dir.rglob("*.npy")
-            features = sorted(features)
-            features = [f.stem for f in features]
-            feature = features[0]
-            for feature in features:
-                print(f"feature: {feature}")
+dataset_dir = dataset_dirs[0]
+for dataset_dir in dataset_dirs:
+    dataset_relative = dataset_dir.relative_to(predict_dir)
+    print(f"dataset_relative: {dataset_relative}")
 
-                all_exist = True
-                for perturbation_factor in perturbation_factors:
-                    perturbation_relative = (
-                        dataset_relative.parent
-                        / perturbations_subdir
-                        / f"{perturbation_factor:.2f}"
-                        / dataset_relative.name
-                    )
-                    dataset_out = out_dir / perturbation_relative
-                    feature_out = dataset_out / f"{feature}.npy"
-                    if not feature_out.exists():
-                        all_exist = False
-                        break
+    setup_dataset_dir = setup_dir / dataset_relative
 
-                if all_exist:
-                    print("Already exists, skipping...")
-                    continue
+    features = dataset_dir.rglob("*.npy")
+    features = sorted(features)
+    features = [f.stem for f in features]
+    feature = features[0]
+    for feature in features:
+        print(f"feature: {feature}")
 
-                data = AMData().load(
-                    directories=[dataset_dir], features=[feature]
-                )
-                print(data)
-                array = data.array[..., 0]
-                meta = data.meta
-                del data
+        all_exist = True
+        for perturbation_factor in perturbation_factors:
+            perturbation_relative = (
+                dataset_relative.parent
+                / perturbations_subdir
+                / f"{perturbation_factor:.2f}"
+                / dataset_relative.name
+            )
+            dataset_out = out_dir / perturbation_relative
+            feature_out = dataset_out / f"{feature}.npy"
+            if not feature_out.exists():
+                all_exist = False
+                break
 
-                data = AMData().load(
-                    directories=[setup_dataset_dir], features=[feature]
-                )
-                print(data)
-                setup_array = data.array[..., 0]
-                setup_meta = data.meta
-                del data
+        if all_exist:
+            print("Already exists, skipping...")
+            continue
 
-                array_diff = array - setup_array
+        data = AMData().load(directories=[dataset_dir], features=[feature])
+        print(data)
+        array = data.array[..., 0]
+        meta = data.meta
+        del data
 
-                perturbation_factor = perturbation_factors[0]
-                for perturbation_factor in perturbation_factors:
-                    print(f"perturbation_factor: {perturbation_factor}")
+        data = AMData().load(
+            directories=[setup_dataset_dir], features=[feature]
+        )
+        print(data)
+        setup_array = data.array[..., 0]
+        setup_meta = data.meta
+        del data
 
-                    perturbation_relative = (
-                        dataset_relative.parent
-                        / perturbations_subdir
-                        / f"{perturbation_factor:.2f}"
-                        / dataset_relative.name
-                    )
-                    dataset_out = out_dir / perturbation_relative
-                    feature_out = dataset_out / f"{feature}.npy"
-                    if feature_out.exists():
-                        print(f"Already exists: {feature_out}")
-                        continue
+        array_diff = setup_array - array
 
-                    perturbation_array = (
-                        array + perturbation_factor * array_diff
-                    )
+        perturbation_factor = perturbation_factors[0]
+        for perturbation_factor in perturbation_factors:
+            print(f"perturbation_factor: {perturbation_factor}")
 
-                    data = AMData(
-                        array=perturbation_array[..., None], meta=meta
-                    )
+            perturbation_relative = (
+                dataset_relative.parent
+                / perturbations_subdir
+                / f"{perturbation_factor:.2f}"
+                / dataset_relative.name
+            )
+            dataset_out = out_dir / perturbation_relative
+            feature_out = dataset_out / f"{feature}.npy"
+            if feature_out.exists():
+                print(f"Already exists: {feature_out}")
+                continue
 
-                    dataset_out.mkdir(parents=True, exist_ok=True)
-                    data.save(directory=dataset_out)
+            perturbation_array = array + perturbation_factor * array_diff
+
+            data = AMData(array=perturbation_array[..., None], meta=meta)
+
+            tmp_out = dataset_out.parent / f".tmp_{dataset_out.name}_{feature}"
+            tmp_out.mkdir(parents=True, exist_ok=True)
+            for file in tmp_out.iterdir():
+                file.unlink()
+            data.save(directory=tmp_out)
+            del data
+
+            dataset_out.mkdir(parents=True, exist_ok=True)
+            tmp_files = sorted(tmp_out.iterdir(), key=lambda f: f.suffix == ".npy")
+            for tmp_file in tmp_files:
+                tmp_file.replace(dataset_out / tmp_file.name)
+            tmp_out.rmdir()
